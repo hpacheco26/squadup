@@ -33,3 +33,16 @@ export function canManageGame(game, group, uid) {
     if (!uid || !game || !group || group.id !== game.groupId) return false;
     return group.adminId === uid || !!group.adminIds?.includes(uid);
 }
+
+/**
+ * Whether the signed-in user may swipe `player` in the attendance lists:
+ * group admins may move anyone; everyone else only themselves and the
+ * guests they added.
+ */
+export function canSwipePlayer(player, { isAdmin, uid, myPlayerId }) {
+    if (isAdmin) return true;
+    if (!player) return false;
+    if (uid && player.userId === uid) return true;
+    if (!myPlayerId) return false;
+    return player.id === myPlayerId || (!!player.guest && player.addedBy === myPlayerId);
+}

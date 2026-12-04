@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { canManageGame, removeFromLineup } from './gameAttendance';
+import { canManageGame, canSwipePlayer, removeFromLineup } from './gameAttendance';
 
 const p = (id) => ({ id, firstName: 'P', lastName: id });
 
@@ -59,5 +59,30 @@ describe('canManageGame', () => {
     });
     it("ignores a different group's admins", () => {
         expect(canManageGame({ groupId: 'g2' }, group, 'owner')).toBe(false);
+    });
+});
+
+describe('canSwipePlayer', () => {
+    const me = { id: 'p-me', userId: 'uid-me' };
+    const other = { id: 'p-other', userId: 'uid-other' };
+    const myGuest = { id: 'g1', guest: true, addedBy: 'p-me' };
+    const theirGuest = { id: 'g2', guest: true, addedBy: 'p-other' };
+    const member = { isAdmin: false, uid: 'uid-me', myPlayerId: 'p-me' };
+
+    it('lets group admins swipe anyone', () => {
+        for (const p of [me, other, myGuest, theirGuest, { id: 'unlinked' }]) {
+            expect(canSwipePlayer(p, { ...member, isAdmin: true })).toBe(true);
+        }
+    });
+    it('lets members swipe only themselves and their own guests', () => {
+        expect(canSwipePlayer(me, member)).toBe(true);
+        expect(canSwipePlayer(myGuest, member)).toBe(true);
+        expect(canSwipePlayer(other, member)).toBe(false);
+        expect(canSwipePlayer(theirGuest, member)).toBe(false);
+        expect(canSwipePlayer({ id: 'unlinked' }, member)).toBe(false);
+    });
+    it('matches the own row by auth uid even without a roster player id', () => {
+        expect(canSwipePlayer(me, { isAdmin: false, uid: 'uid-me', myPlayerId: null })).toBe(true);
+        expect(canSwipePlayer(myGuest, { isAdmin: false, uid: 'uid-me', myPlayerId: null })).toBe(false);
     });
 });

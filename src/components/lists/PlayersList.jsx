@@ -2,7 +2,8 @@ import React from 'react';
 import SwipePlayer from '../SwipePlayer';
 import useLanguageStore from '../../store/languageStore';
 
-const PlayersList = ({ players, leftSwipe, rightSwipe, statusLabel, user, isAdmin, rightActionType }) => {
+// `canSwipe(player)` decides who may move whom; rows that fail it are read-only.
+const PlayersList = ({ players, leftSwipe, rightSwipe, statusLabel, rightActionType, canSwipe = () => true }) => {
     const { t } = useLanguageStore();
     function handleLeftSwiped(player) {
         if(leftSwipe) {
@@ -23,9 +24,19 @@ const PlayersList = ({ players, leftSwipe, rightSwipe, statusLabel, user, isAdmi
                     {statusLabel === '?' && (
                         <p style={{ textAlign: 'center', fontSize: '0.7rem', color: '#94a3b8', marginBottom: '4px' }}>{t('slideToConfirm')}</p>
                     )}
-                    {players.map(player => (
-                        <SwipePlayer key={player.id} player={player} playerStatus={statusLabel} onLeft={() => handleLeftSwiped(player)} onRight={ () => handleRightSwiped(player) } rightActionType={rightActionType}/>
-                    ))}
+                    {players.map(player => {
+                        const swipeable = canSwipe(player);
+                        return (
+                            <SwipePlayer
+                                key={player.id}
+                                player={player}
+                                playerStatus={statusLabel}
+                                onLeft={swipeable && leftSwipe ? () => handleLeftSwiped(player) : undefined}
+                                onRight={swipeable && rightSwipe ? () => handleRightSwiped(player) : undefined}
+                                rightActionType={rightActionType}
+                            />
+                        );
+                    })}
                 </>
             )}
         </div>
