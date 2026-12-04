@@ -1,31 +1,14 @@
-# Push Notifications (mobile only)
+# Notifications (disabled)
 
-Pushes go to the Android/iOS app only, through Firebase Cloud Messaging and
-[`@capacitor-firebase/messaging`](https://github.com/capawesome-team/capacitor-firebase/tree/main/packages/messaging).
-The web app does not receive notifications.
+The app sends no notifications. Browser notifications were removed and mobile
+push is not built yet, so the app no longer writes `notifications/{id}` docs or
+registers `fcmTokens/{uid}`.
 
-## 1. Token registration
-- [notificationStore.js](../src/store/notificationStore.js) (via [pushService.js](../src/api/pushService.js)) runs after login in the native app:
-  asks for the OS permission once, gets the FCM token and adds it to `fcmTokens/{uid}.tokens[]` (`arrayUnion`).
-- Token refreshes are saved as they arrive. Logout, account deletion and the settings toggle remove this device's token.
-- On by default in the app; users can turn it off in **Settings → Push Notifications** (only shown in the app).
+- Leftover docs: [scripts/cleanup-notifications.cjs](../scripts/cleanup-notifications.cjs) empties both collections (dry run by default).
+- The `sendPushNotification` Cloud Function and the Firestore rules for these collections remain but are idle.
 
-## 2. Trigger
-- The app writes `notifications/{id}` with `recipientIds[]` ([notificationService.js](../src/api/notificationService.js)).
-- Cloud Function `sendPushNotification` (see [cloud-functions.md](cloud-functions.md)) sends one FCM message per recipient token,
-  on the Android channel `games` (created by the app) with sound, and `data.gameId`/`data.groupId`.
-
-## 3. Tapping a push
-- `notificationActionPerformed` → the app opens `/pregame/{gameId}`.
-- iOS shows pushes while the app is open (`presentationOptions` in `capacitor.config.json`); Android shows them only in the background.
-
-## 4. Retention
-- Each doc gets `expireAt` = creation + 7 days. The TTL policy on `notifications.expireAt` (declared in
-  [firestore.indexes.json](../firestore.indexes.json)) deletes expired docs. Nothing reads a doc after the push is sent.
-- Docs created before TTL: [scripts/cleanup-notifications.cjs](../scripts/cleanup-notifications.cjs) (dry run by default).
-
-## Native setup (once per platform)
-- **Android:** `android/app/google-services.json` from the Firebase console (not committed).
-- **iOS:** `ios/App/App/GoogleService-Info.plist` (not committed) added to the Xcode target; enable the
-  **Push Notifications** capability; upload an APNs auth key in Firebase → Project settings → Cloud Messaging.
-  `AppDelegate.swift` forwards APNs callbacks to the plugin and `Info.plist` enables the `remote-notification` background mode.
+## Adding mobile push later
+Commit `c5e1133` has a working starting point: `@capacitor-firebase/messaging`, token
+registration, tap-to-open, the mobile FCM payload and a TTL policy. It needs
+`google-services.json` (Android) and, for iOS, `GoogleService-Info.plist`, the Push
+Notifications capability and an APNs key — iOS builds need macOS (own Mac or a cloud build).

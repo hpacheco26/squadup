@@ -188,15 +188,6 @@ const PreGamePage = () => {
 
     if (!game) return <div>{t('loading')}</div>;
 
-    const myPlayer = group?.players?.find(p => p.userId === user?.uid);
-    const notifContext = {
-        groupId: game.groupId,
-        groupName: group?.name || '',
-        gameDate: game.date || '',
-        senderName: myPlayer?.firstName || 'Someone',
-        senderId: user?.uid,
-    };
-
     return (
         <>
             <AppHeaderBar rightIcon={CalendarCog} onRightClick={() => navigate(`/games/${gameId}/settings`)} />
@@ -259,7 +250,7 @@ const PreGamePage = () => {
                 <div>
                     <PlayersList 
                         players={playersIn}
-                        leftSwipe={(playerId) => handlePlayerOut(gameId, playerId, notifContext)}
+                        leftSwipe={(playerId) => handlePlayerOut(gameId, playerId)}
                         rightSwipe={handleQuickGuest}
                         statusLabel="IN"
                         canSwipe={canSwipe}
@@ -272,7 +263,7 @@ const PreGamePage = () => {
                 <div>
                     <PlayersList
                         players={playersOut}
-                        rightSwipe={(playerId) => handlePlayerIn(gameId, playerId, notifContext)}
+                        rightSwipe={(playerId) => handlePlayerIn(gameId, playerId)}
                         statusLabel="OUT"
                         canSwipe={canSwipe}
                     />
@@ -281,8 +272,8 @@ const PreGamePage = () => {
                 <div>
                     <PlayersList
                         players={playersInvited}
-                        rightSwipe={(playerId) => handlePlayerIn(gameId, playerId, notifContext)}
-                        leftSwipe={(playerId) => handlePlayerOut(gameId, playerId, notifContext)}
+                        rightSwipe={(playerId) => handlePlayerIn(gameId, playerId)}
+                        leftSwipe={(playerId) => handlePlayerOut(gameId, playerId)}
                         statusLabel="?"
                         canSwipe={canSwipe}
                         

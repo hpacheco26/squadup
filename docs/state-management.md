@@ -40,9 +40,6 @@ const useFooStore = create((set) => ({
 ### [playerStore.js](../src/store/playerStore.js)
 - Cached player list per group, persisted.
 
-### [notificationStore.js](../src/store/notificationStore.js)
-- FCM token registration, browser notification permission, foreground display via the Web Notification API.
-
 ### [inviteStore.js](../src/store/inviteStore.js)
 - Lookup, create, deactivate invite codes.
 

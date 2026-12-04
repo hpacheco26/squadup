@@ -1,14 +1,11 @@
 /**
- * Count and clean up `notifications` docs. Pushes are sent when a doc is
- * created, so old docs are never read again; new docs carry `expireAt` and are
- * removed by the Firestore TTL policy (see firestore.indexes.json). This script
- * handles docs written before that:
- *   - deletes docs created more than TTL_DAYS ago (or with no createdAt)
- *   - backfills `expireAt` on the remaining ones so TTL picks them up
+ * Empty the unused `notifications` and `fcmTokens` collections. The app no
+ * longer writes notifications or registers push tokens (push was removed until
+ * mobile push is built), so every remaining doc is dead data.
  *
  * Usage:
  *   node scripts/cleanup-notifications.cjs <serviceAccountKey.json>            # dry run (default)
- *   node scripts/cleanup-notifications.cjs <serviceAccountKey.json> --apply    # write changes
+ *   node scripts/cleanup-notifications.cjs <serviceAccountKey.json> --apply    # delete
  *   node scripts/cleanup-notifications.cjs --firebase-cli --project <projectId> [--apply]
  *
  * --firebase-cli uses the existing default CLI account in memory. No credential
@@ -21,9 +18,7 @@ const admin = require(require.resolve('firebase-admin', {
     paths: [path.resolve(__dirname, '..'), path.resolve(__dirname, '..', 'functions')],
 }));
 
-// Keep in sync with NOTIFICATION_TTL_DAYS in src/utils/notifications.js
-const TTL_DAYS = 7;
-const DAY_MS = 24 * 60 * 60 * 1000;
+const COLLECTIONS = ['notifications', 'fcmTokens'];
 const BATCH_SIZE = 400;
 
 const args = process.argv.slice(2);
@@ -97,32 +92,21 @@ async function cleanup() {
         return;
     }
 
-    const snapshot = await db.collection('notifications').get();
-    const cutoff = Date.now() - TTL_DAYS * DAY_MS;
-    const toDelete = [];
-    const toBackfill = [];
-    const byType = {};
-    for (const docSnap of snapshot.docs) {
-        const data = docSnap.data();
-        byType[data.type || 'unknown'] = (byType[data.type || 'unknown'] || 0) + 1;
-        const createdAt = data.createdAt?.toMillis?.() ?? null;
-        if (createdAt === null || createdAt < cutoff) toDelete.push(docSnap.ref);
-        else if (!data.expireAt) toBackfill.push({ ref: docSnap.ref, expireAt: new Date(createdAt + TTL_DAYS * DAY_MS) });
+    console.log(`Mode: ${APPLY ? 'APPLY' : 'DRY RUN'}.`);
+    for (const name of COLLECTIONS) {
+        const snapshot = await db.collection(name).get();
+        const byType = {};
+        snapshot.docs.forEach(docSnap => {
+            const type = docSnap.data().type;
+            if (type) byType[type] = (byType[type] || 0) + 1;
+        });
+        console.log(`${name}: ${snapshot.size} doc(s) — ${APPLY ? 'deleting' : 'would delete'}.`);
+        Object.entries(byType).sort((a, b) => b[1] - a[1])
+            .forEach(([type, count]) => console.log(`  ${type}: ${count}`));
+        if (APPLY) await commitInBatches(db, snapshot.docs.map(docSnap => batch => batch.delete(docSnap.ref)));
     }
-
-    console.log(`Found ${snapshot.size} notification(s). Mode: ${APPLY ? 'APPLY' : 'DRY RUN'}.`);
-    Object.entries(byType).sort((a, b) => b[1] - a[1])
-        .forEach(([type, count]) => console.log(`  ${type}: ${count}`));
-    console.log(`Older than ${TTL_DAYS} days (or undated): ${toDelete.length} — ${APPLY ? 'deleting' : 'would delete'}.`);
-    console.log(`Recent without expireAt: ${toBackfill.length} — ${APPLY ? 'backfilling' : 'would backfill'} expireAt.`);
-
-    if (!APPLY) {
-        if (toDelete.length || toBackfill.length) console.log('Re-run with --apply to write these changes.');
-        return;
-    }
-    await commitInBatches(db, toDelete.map(ref => batch => batch.delete(ref)));
-    await commitInBatches(db, toBackfill.map(({ ref, expireAt }) => batch => batch.update(ref, { expireAt })));
-    console.log('Done.');
+    if (!APPLY) console.log('Re-run with --apply to delete.');
+    else console.log('Done.');
 }
 
 cleanup().catch(() => {

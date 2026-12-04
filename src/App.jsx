@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import NavBar from './components/bars/NavBar.jsx';
 import HomePage from './pages/HomePage.jsx';
 
@@ -22,7 +22,6 @@ import LicensesPage from './pages/LicensesPage.jsx';
 import ProtectedRoute from './components/ProtectedRoute';
 import useAuthStore from './store/authStore';
 import useGroupStore from './store/groupStore';
-import useNotificationStore from './store/notificationStore';
 import useThemeStore from './store/themeStore';
 import RankChangeGate from './components/modals/RankChangeGate';
 import SeasonRecap from './components/modals/SeasonRecap';
@@ -33,8 +32,6 @@ import GeometricSpinner from './components/GeometricSpinner';
 function App() {
 
   const user = useAuthStore((s) => s.user);
-  const { startListening, stopListening } = useNotificationStore();
-  const navigate = useNavigate();
   const pendingRankChanges = useGroupStore((s) => s.pendingRankChanges);
   const acknowledgeRankChange = useGroupStore((s) => s.acknowledgeRankChange);
   const pendingSeasonRecap = useGroupStore((s) => s.pendingSeasonRecaps[0] ?? null);
@@ -59,13 +56,6 @@ function App() {
     return subscribeToGroupsByUser(user.uid);
   }, [user?.uid, playerId, subscribeToGroupsByUser, clearPlayerNotifications]);
 
-  // Mobile push: register this device and open the game when a push is tapped.
-  useEffect(() => {
-    if (!user?.uid) return;
-    startListening(user.uid, { onOpen: (route) => navigate(route) });
-    return () => { stopListening(); };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.uid]);
 
 
   const appStyles = {

@@ -355,9 +355,6 @@ const pt = {
   legal: 'Legal',
   account: 'Conta',
   notifications: 'Notificações',
-  pushNotifications: 'Notificações Push',
-  notificationsDenied: 'As notificações estão bloqueadas. Ativa-as para o SquadUp nas definições do telemóvel.',
-  pushChannelGames: 'Jogos',
 
   // Privacy Policy
   ppWhatWeCollectTitle: 'O Que Recolhemos',

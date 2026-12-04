@@ -97,8 +97,6 @@ exports.sendPushNotification = onDocumentCreated(
 
     // Send to all tokens
     const messaging = getMessaging();
-    // Mobile only (Android/iOS via @capacitor-firebase/messaging). The app
-    // opens /pregame/{gameId} when the push is tapped.
     const message = {
       notification: { title, body },
       data: {
@@ -106,12 +104,12 @@ exports.sendPushNotification = onDocumentCreated(
         gameId: notifData.gameId || "",
         groupId: notifData.groupId || "",
       },
-      android: {
-        priority: "high",
-        notification: { channelId: "games", sound: "default" },
-      },
-      apns: {
-        payload: { aps: { sound: "default" } },
+      webpush: {
+        fcmOptions: {
+          link: notifData.gameId
+            ? `/pregame/${notifData.gameId}`
+            : "/",
+        },
       },
     };
 

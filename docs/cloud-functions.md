@@ -2,7 +2,8 @@
 
 Source: [functions/index.js](../functions/index.js). Runtime: Node 20.
 
-## `sendPushNotification` — Firestore trigger
+## `sendPushNotification` — Firestore trigger (idle)
+The app no longer writes `notifications`, so this never fires. See [notifications.md](notifications.md).
 - **Trigger:** `onDocumentCreated('notifications/{notifId}')`
 - **Reads:** the new notification, then `fcmTokens/{uid}` for each `recipientIds[]` entry.
 - **Sends:** one FCM message per token with title/body derived from `type`; Android channel `games` (high priority, sound) and APNs sound. Mobile only.

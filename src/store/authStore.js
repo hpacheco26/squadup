@@ -13,7 +13,6 @@ import {
     reauthenticateWithCredential,
     reauthenticateWithPopup
 } from 'firebase/auth';
-import useNotificationStore from './notificationStore';
 import PlayerService from '../api/playerService';
 import GroupService from '../api/groupService';
 
@@ -156,8 +155,6 @@ const useAuthStore = create((set) => ({
     // 🔹 Logout function
     logout: async () => {
         try {
-            // Stop pushes to this device while the token doc is still writable.
-            await useNotificationStore.getState().unregisterDevice(auth.currentUser?.uid);
             await signOut(auth);
             set({ user: null, playerData: null, selectedGroupId: null });
             localStorage.removeItem('user');
@@ -213,9 +210,6 @@ const useAuthStore = create((set) => ({
                 // Delete the player document
                 await PlayerService.deletePlayer(playerData.id);
             }
-
-            // Stop pushes to this device before the account goes away
-            await useNotificationStore.getState().unregisterDevice(user.uid);
 
             // Delete the Firebase Auth account
             await deleteUser(user);

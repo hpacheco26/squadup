@@ -355,9 +355,6 @@ const en = {
   legal: 'Legal',
   account: 'Account',
   notifications: 'Notifications',
-  pushNotifications: 'Push Notifications',
-  notificationsDenied: 'Notifications are blocked. Enable them for SquadUp in your phone settings.',
-  pushChannelGames: 'Games',
 
   // Privacy Policy
   ppWhatWeCollectTitle: 'What We Collect',

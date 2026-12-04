@@ -73,23 +73,14 @@ Planned fixtures keep their attendance and teams unchanged across manual season 
 - `active: boolean`
 
 ## `notifications/{notifId}`
-- `type: 'game_created' | 'game_cancelled' | 'game_skipped' | 'player_in' | 'player_out' | 'game_confirmed' | 'game_needs_players'`
-- `groupId, gameId: string`
-- `senderId, senderName: string`
-- `recipientIds: string[]` — auth uids
-- `data: object`
-- `createdAt: Timestamp`
-- `expireAt: Timestamp` — creation + 7 days; deleted by the TTL policy
-
-Triggers [`sendPushNotification`](../functions/index.js) on create; never read by the app. See [notifications.md](notifications.md).
+No longer written (see [notifications.md](notifications.md)); leftover docs are removed by `scripts/cleanup-notifications.cjs`.
 
 ## `gameDebts/{debtId}`
 - `groupId, gameId: string`
 - `debts: { [playerId]: { owed: number, paid: boolean } }`
 
 ## `fcmTokens/{userId}`
-- `tokens: string[]`
-- Read/write scoped to owner.
+No longer written; leftover docs are removed by `scripts/cleanup-notifications.cjs`.
 
 ## `config/allowedCreators`
 - `uids: string[]` — UIDs allowed to create new groups.

@@ -567,7 +567,7 @@ function GameSettingsPage() {
     const { gameId, groupId: routeGroupId } = useParams();
     const navigate = useNavigate();
     const { t } = useLanguageStore();
-    const { user, playerData } = useAuthStore();
+    const { user } = useAuthStore();
     const { group, subscribeToGroup } = useGroupStore();
     const { game, subscribeToGame, createGame, updateGame, deleteGame, skipGame, loading } = useGameStore();
 
@@ -698,10 +698,7 @@ function GameSettingsPage() {
             }
         } else {
             try {
-                const created = await createGame(gameData, {
-                    senderName: playerData?.firstName || 'Someone',
-                    groupName: group?.name || '',
-                });
+                const created = await createGame(gameData);
                 setSubmitting(false);
                 if (created?.id) navigate(`/pregame/${created.id}`);
                 else if (baseGroupId) navigate(`/groups/${baseGroupId}`);
@@ -719,15 +716,7 @@ function GameSettingsPage() {
     const handleCancelGame = async () => {
         if (!game) return;
         const gameGroupId = game.groupId || group?.id;
-        const allPlayers = [...(game.playersIn || []), ...(game.playersOut || []), ...(game.playersInvited || [])];
-        await deleteGame(game.id, {
-            groupId: gameGroupId,
-            groupName: group?.name || '',
-            gameDate: game.date || '',
-            senderName: playerData?.firstName || 'Someone',
-            senderId: user?.uid,
-            allPlayers,
-        });
+        await deleteGame(game.id);
         if (gameGroupId) navigate(`/groups/${gameGroupId}`);
         else navigate('/');
     };
@@ -741,15 +730,8 @@ function GameSettingsPage() {
     const handleSkipGame = async () => {
         if (!game) return;
         const gameGroupId = game.groupId || group?.id;
-        const allPlayers = [...(game.playersIn || []), ...(game.playersOut || []), ...(game.playersInvited || [])];
         try {
-            const result = await skipGame(gameGroupId, game.id, {
-                groupName: group?.name || '',
-                gameDate: game.date || '',
-                senderName: playerData?.firstName || 'Someone',
-                senderId: user?.uid,
-                allPlayers,
-            });
+            const result = await skipGame(gameGroupId, game.id);
             navigate(`/pregame/${result.nextGameId}`, { replace: true });
         } catch (err) {
             console.error('[GameSettingsPage] skip failed:', err);

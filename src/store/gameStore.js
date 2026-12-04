@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import GameService from '../api/gameService';
-import NotificationService from '../api/notificationService';
 import { logEvent } from '../config/firebase';
 import { removeFromLineup } from '../utils/gameAttendance';
 import useAuthStore from './authStore';
@@ -234,8 +233,8 @@ const useGameStore = create((set) => ({
         }
     },
 
-    // Create a new game. Notification details stay out of the stored game.
-    createGame: async (gameData, notifContext = {}) => {
+    // Create a new game
+    createGame: async (gameData) => {
         if (useGameStore.getState().loading) return;
         set({ loading: true, error: null });
         console.log('[gameStore] createGame called with groupId:', gameData.groupId);
@@ -245,22 +244,6 @@ const useGameStore = create((set) => ({
             set({ game: newGame, loading: false });
             logEvent('game_created', { gameId: newGame.id, groupId: gameData.groupId, playerCount: (gameData.playersInvited || []).length });
 
-            // Notify all invited players
-            const senderId = useAuthStore.getState().user?.uid || null;
-            const recipientIds = (gameData.playersInvited || [])
-                .filter(p => p.userId && p.userId !== senderId)
-                .map(p => p.userId);
-            if (recipientIds.length > 0) {
-                NotificationService.send({
-                    type: 'game_created',
-                    groupId: gameData.groupId,
-                    gameId: newGame.id,
-                    senderName: notifContext.senderName || 'Someone',
-                    senderId,
-                    recipientIds,
-                    data: { groupName: notifContext.groupName || '', gameDate: gameData.date || '' },
-                }).catch(() => {});
-            }
             return newGame;
         } catch (error) {
             console.error('[gameStore] createGame ERROR:', error);
@@ -285,26 +268,9 @@ const useGameStore = create((set) => ({
     },
 
     // Delete a game
-    deleteGame: async (gameId, notifContext) => {
+    deleteGame: async (gameId) => {
         console.log('[gameStore] deleteGame called for', gameId);
         try {
-            // Send cancellation notification before deleting
-            if (notifContext) {
-                const recipientIds = (notifContext.allPlayers || [])
-                    .filter(p => p.userId && p.userId !== notifContext.senderId)
-                    .map(p => p.userId);
-                if (recipientIds.length > 0) {
-                    NotificationService.send({
-                        type: 'game_cancelled',
-                        groupId: notifContext.groupId,
-                        gameId,
-                        senderName: notifContext.senderName,
-                        senderId: notifContext.senderId,
-                        recipientIds,
-                        data: { groupName: notifContext.groupName || '', gameDate: notifContext.gameDate || '' },
-                    }).catch(() => {});
-                }
-            }
             await GameService.deleteGame(gameId);
             set((state) => ({
                 games: state.games.filter(game => game.id !== gameId),
@@ -319,29 +285,9 @@ const useGameStore = create((set) => ({
     },
 
     // Cancels this fixture only; the series continues with the next one.
-    skipGame: async (groupId, gameId, notifContext) => {
+    skipGame: async (groupId, gameId) => {
         try {
             const result = await GameService.skipGame(groupId, gameId, useAuthStore.getState().user?.uid);
-            if (notifContext && !result.alreadySkipped) {
-                const recipientIds = (notifContext.allPlayers || [])
-                    .filter(p => p.userId && p.userId !== notifContext.senderId)
-                    .map(p => p.userId);
-                if (recipientIds.length > 0) {
-                    NotificationService.send({
-                        type: 'game_skipped',
-                        groupId,
-                        gameId: result.nextGameId,
-                        senderName: notifContext.senderName,
-                        senderId: notifContext.senderId,
-                        recipientIds,
-                        data: {
-                            groupName: notifContext.groupName || '',
-                            gameDate: notifContext.gameDate || '',
-                            nextGameDate: result.nextGame?.date || '',
-                        },
-                    }).catch(() => {});
-                }
-            }
             set((state) => ({
                 games: state.games.filter(game => game.id !== gameId),
                 upcomingGames: state.upcomingGames.filter(game => game.id !== gameId),
@@ -355,12 +301,10 @@ const useGameStore = create((set) => ({
         }
     },
 
-    handlePlayerIn: async (gameId, playerId, notifContext) => {
-        let previousStatus = null;
+    handlePlayerIn: async (gameId, playerId) => {
         set((state) => {
             const { game } = state;
             if (!game) return state;
-            previousStatus = game.status;
 
             let updatedPlayersIn = [...game.playersIn];
             let updatedPlayersOut = [...game.playersOut];
@@ -398,48 +342,14 @@ const useGameStore = create((set) => ({
                 status: game.status
             });
             logEvent('player_in', { gameId, playerId, inCount: game.playersIn.length, gameStatus: game.status });
-
-            // Send player_in notification
-            if (notifContext) {
-                const allPlayers = [...(game.playersIn || []), ...(game.playersOut || []), ...(game.playersInvited || [])];
-                const recipientIds = allPlayers
-                    .filter(p => p.userId && p.userId !== notifContext.senderId)
-                    .map(p => p.userId);
-                if (recipientIds.length > 0) {
-                    NotificationService.send({
-                        type: 'player_in',
-                        groupId: notifContext.groupId,
-                        gameId,
-                        senderName: notifContext.senderName,
-                        senderId: notifContext.senderId,
-                        recipientIds,
-                        data: { groupName: notifContext.groupName || '', gameDate: notifContext.gameDate || '' },
-                    }).catch(() => {});
-
-                    // If status changed to confirmed, send an extra notification
-                    if (previousStatus === 'open' && game.status === 'confirmed') {
-                        NotificationService.send({
-                            type: 'game_confirmed',
-                            groupId: notifContext.groupId,
-                            gameId,
-                            senderName: notifContext.senderName,
-                            senderId: notifContext.senderId,
-                            recipientIds,
-                            data: { groupName: notifContext.groupName || '', gameDate: notifContext.gameDate || '' },
-                        }).catch(() => {});
-                    }
-                }
-            }
         }
     },
 
-    handlePlayerOut: async (gameId, playerId, notifContext) => {
-        let previousStatus = null;
+    handlePlayerOut: async (gameId, playerId) => {
         let lineupUpdates = null;
         set((state) => {
             const { game } = state;
             if (!game) return state;
-            previousStatus = game.status;
 
             let updatedPlayersIn = game.playersIn.filter(player => player.id !== playerId);
             let updatedPlayersInvited = game.playersInvited.filter(player => player.id !== playerId);
@@ -480,38 +390,6 @@ const useGameStore = create((set) => ({
                 status: game.status
             });
             logEvent('player_out', { gameId, playerId, inCount: game.playersIn.length });
-
-            // Send player_out notification
-            if (notifContext) {
-                const allPlayers = [...(game.playersIn || []), ...(game.playersOut || []), ...(game.playersInvited || [])];
-                const recipientIds = allPlayers
-                    .filter(p => p.userId && p.userId !== notifContext.senderId)
-                    .map(p => p.userId);
-                if (recipientIds.length > 0) {
-                    NotificationService.send({
-                        type: 'player_out',
-                        groupId: notifContext.groupId,
-                        gameId,
-                        senderName: notifContext.senderName,
-                        senderId: notifContext.senderId,
-                        recipientIds,
-                        data: { groupName: notifContext.groupName || '', gameDate: notifContext.gameDate || '' },
-                    }).catch(() => {});
-
-                    // If status changed from confirmed to open, warn players
-                    if (previousStatus === 'confirmed' && game.status === 'open') {
-                        NotificationService.send({
-                            type: 'game_needs_players',
-                            groupId: notifContext.groupId,
-                            gameId,
-                            senderName: notifContext.senderName,
-                            senderId: notifContext.senderId,
-                            recipientIds,
-                            data: { groupName: notifContext.groupName || '', gameDate: notifContext.gameDate || '' },
-                        }).catch(() => {});
-                    }
-                }
-            }
         }
     },
 

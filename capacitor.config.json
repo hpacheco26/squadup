@@ -15,13 +15,6 @@
     "StatusBar": {
       "style": "LIGHT",
       "backgroundColor": "#5b7bb3"
-    },
-    "FirebaseMessaging": {
-      "presentationOptions": [
-        "alert",
-        "badge",
-        "sound"
-      ]
     }
   }
 }

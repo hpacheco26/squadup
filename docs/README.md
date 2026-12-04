@@ -10,7 +10,7 @@ Project docs are organized as follows:
 | [state-management.md](state-management.md) | Zustand store reference |
 | [api-services.md](api-services.md) | `src/api/*` service reference |
 | [cloud-functions.md](cloud-functions.md) | Firebase Cloud Functions reference |
-| [notifications.md](notifications.md) | FCM end-to-end flow |
+| [notifications.md](notifications.md) | Notifications (disabled) and how to add mobile push |
 | [invite-flows.md](invite-flows.md) | Group & game invite flows (see also `../GAME_INVITE_FLOW.md`) |
 | [team-balancer.md](team-balancer.md) | Balancing & ranking algorithm |
 | [i18n.md](i18n.md) | Translations workflow |
