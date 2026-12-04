@@ -277,6 +277,7 @@ const en = {
   enterYourName: 'Enter your name to join:',
   namePlaceholder: 'Your name',
   imIn: "I'm IN!",
+  noInviteToAnswer: 'There is nothing for you to answer here. Open the game in the app to change your answer.',
   swipeHint: 'Swipe right = IN, left = OUT',
   inCount: 'In',
   outCount: 'Out',

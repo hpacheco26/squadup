@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { canManageGame, canSwipePlayer, removeFromLineup } from './gameAttendance';
+import { canManageGame, canRespondAs, canSwipePlayer, removeFromLineup } from './gameAttendance';
 
 const p = (id) => ({ id, firstName: 'P', lastName: id });
 
@@ -84,5 +84,32 @@ describe('canSwipePlayer', () => {
     it('matches the own row by auth uid even without a roster player id', () => {
         expect(canSwipePlayer(me, { isAdmin: false, uid: 'uid-me', myPlayerId: null })).toBe(true);
         expect(canSwipePlayer(myGuest, { isAdmin: false, uid: 'uid-me', myPlayerId: null })).toBe(false);
+    });
+});
+
+describe('canRespondAs', () => {
+    const linked = { id: 'p-rui', userId: 'uid-rui' };
+    const other = { id: 'p-tiago', userId: 'uid-tiago' };
+    const unlinked = { id: 'p-new' };
+
+    it('lets group admins answer for anyone', () => {
+        for (const p of [linked, other, unlinked]) {
+            expect(canRespondAs(p, { isAdmin: true, uid: 'uid-admin', linkedPlayerId: null })).toBe(true);
+        }
+    });
+    it('limits a linked user to their own player', () => {
+        const ctx = { isAdmin: false, uid: 'uid-rui', linkedPlayerId: 'p-rui' };
+        expect(canRespondAs(linked, ctx)).toBe(true);
+        expect(canRespondAs(other, ctx)).toBe(false);
+        expect(canRespondAs(unlinked, ctx)).toBe(false);
+    });
+    it('limits an unlinked user to players without an account', () => {
+        const ctx = { isAdmin: false, uid: 'uid-guest', linkedPlayerId: null };
+        expect(canRespondAs(unlinked, ctx)).toBe(true);
+        expect(canRespondAs(linked, ctx)).toBe(false);
+        expect(canRespondAs(other, ctx)).toBe(false);
+    });
+    it('rejects a missing player', () => {
+        expect(canRespondAs(undefined, { isAdmin: true })).toBe(false);
     });
 });

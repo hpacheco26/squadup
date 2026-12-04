@@ -46,3 +46,17 @@ export function canSwipePlayer(player, { isAdmin, uid, myPlayerId }) {
     if (!myPlayerId) return false;
     return player.id === myPlayerId || (!!player.guest && player.addedBy === myPlayerId);
 }
+
+/**
+ * Whether the signed-in user may answer a game invite link as `player`.
+ * Group admins may answer for anyone; a user already linked to a player in
+ * the group only as that player; anyone else only as a player who has no
+ * account yet.
+ */
+export function canRespondAs(player, { isAdmin, uid, linkedPlayerId }) {
+    if (!player) return false;
+    if (isAdmin) return true;
+    if (linkedPlayerId) return player.id === linkedPlayerId;
+    if (uid && player.userId === uid) return true;
+    return !player.userId;
+}

@@ -277,6 +277,7 @@ const pt = {
   enterYourName: 'Escreve o teu nome para entrar:',
   namePlaceholder: 'O teu nome',
   imIn: 'Estou DENTRO!',
+  noInviteToAnswer: 'Não há nada para responderes aqui. Abre o jogo na app para mudares a tua resposta.',
   swipeHint: 'Desliza para a direita = DENTRO, esquerda = FORA',
   inCount: 'Dentro',
   outCount: 'Fora',

@@ -5,6 +5,7 @@ import { FaGoogle } from 'react-icons/fa';
 import GameService from '../api/gameService';
 import GroupService from '../api/groupService';
 import { withCurrentPlayerRanks } from '../utils/seasons';
+import { canRespondAs } from '../utils/gameAttendance';
 import useAuthStore from '../store/authStore';
 import useLanguageStore from '../store/languageStore';
 import SwipePlayer from '../components/SwipePlayer';
@@ -60,8 +61,12 @@ function GameInvitePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [gameId, user]);
 
+    const linkedPlayerId = group?.players?.find(p => p.userId && p.userId === user?.uid)?.id || null;
+    const isGroupAdmin = !!user?.uid && (group?.adminId === user.uid || !!group?.adminIds?.includes(user.uid));
+    const mayRespondAs = (player) => canRespondAs(player, { isAdmin: isGroupAdmin, uid: user?.uid, linkedPlayerId });
+
     const handleResponse = async (player, status) => {
-        if (!game) return;
+        if (!game || !mayRespondAs(player)) return;
 
         let updatedIn = [...(game.playersIn || [])];
         let updatedOut = [...(game.playersOut || [])];
@@ -149,14 +154,14 @@ function GameInvitePage() {
     }
 
     // --- Main invite view ---
-    const invitedPlayers = withCurrentPlayerRanks(game.playersInvited, group?.players);
+    const invitedPlayers = withCurrentPlayerRanks(game.playersInvited, group?.players).filter(mayRespondAs);
 
     return (
         <Shell>
             <InvitedEyebrow t={t} />
             <GameCardWrap game={game} group={group} t={t} />
 
-            {invitedPlayers.length > 0 && (
+            {invitedPlayers.length > 0 ? (
                 <div className={styles.section}>
                     <p className={styles.sectionTitle}>{t('findYourName')}</p>
                     <p className={styles.swipeHint}>{t('swipeHint')}</p>
@@ -172,6 +177,8 @@ function GameInvitePage() {
                         ))}
                     </div>
                 </div>
+            ) : (
+                <p className={styles.subtitle}>{t('noInviteToAnswer')}</p>
             )}
         </Shell>
     );
