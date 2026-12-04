@@ -1,6 +1,6 @@
 import { db } from '../config/firebase';
 import { collection, doc, getDoc, getDocFromServer, getDocs, updateDoc, query, where, onSnapshot, runTransaction } from 'firebase/firestore';
-import { buildGameCompletion } from '../utils/gameCompletion';
+import { buildGameCompletion, buildGameSkip } from '../utils/gameCompletion';
 import { seasonDocId } from '../utils/seasons';
 
 const gamesRef = collection(db, 'games');
@@ -137,6 +137,39 @@ const GameService = {
                 return { ...receipt.data(), alreadyCompleted: true };
             }
             throw error;
+        });
+    },
+
+    /**
+     * Cancel one fixture of a recurring series without ending it: the next
+     * fixture opens and nothing else changes (ranks, debts, savings, season).
+     * An immutable receipt makes repeated requests idempotent.
+     */
+    skipGame: async (groupId, gameId, uid) => {
+        const groupRef = doc(db, 'groups', groupId);
+        const gameRef = doc(db, 'games', gameId);
+        const receiptRef = doc(db, 'groups', groupId, 'skippedGames', gameId);
+        const nextGameRef = doc(gamesRef);
+        return runTransaction(db, async transaction => {
+            const [receipt, groupSnap, gameSnap] = await Promise.all([
+                transaction.get(receiptRef), transaction.get(groupRef), transaction.get(gameRef),
+            ]);
+            if (!groupSnap.exists()) throw new Error('GROUP_NOT_FOUND');
+            const group = { ...groupSnap.data(), id: groupId };
+            if (!uid || !(group.adminId === uid || group.adminIds?.includes(uid))) throw new Error('ADMIN_REQUIRED');
+            if (receipt.exists()) return { ...receipt.data(), alreadySkipped: true };
+            if (!gameSnap.exists() || gameSnap.data().groupId !== groupId) throw new Error('GAME_NOT_FOUND');
+            if (group.liveGameId === gameId) throw new Error('GAME_IN_PROGRESS');
+            const { nextGame } = buildGameSkip(group, { ...gameSnap.data(), id: gameId });
+            const result = {
+                groupId, gameId, date: gameSnap.data().date || null,
+                skippedAt: Date.now(), skippedBy: uid, nextGameId: nextGameRef.id,
+            };
+            transaction.set(nextGameRef, nextGame);
+            transaction.update(groupRef, { activeGameId: nextGameRef.id });
+            transaction.set(receiptRef, result);
+            transaction.delete(gameRef);
+            return { ...result, nextGame: { id: nextGameRef.id, ...nextGame } };
         });
     },
 

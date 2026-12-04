@@ -468,6 +468,80 @@ describe('groups/{g}/completedGames/* — authenticated read, admin create, immu
     });
 });
 
+describe('groups/{g}/skippedGames/* — admin skips one fixture atomically, immutable', () => {
+    const receipt = { groupId: 'g1', gameId: 'game1', skippedBy: 'admin-uid', date: '2026-10-16', nextGameId: 'game2' };
+
+    beforeEach(async () => {
+        await asAdmin(env, async (admin) => {
+            await setDoc(doc(admin, 'groups/g1'), {
+                name: 'Squad', adminId: 'admin-uid', adminIds: ['coadmin-uid'],
+                players: [{ id: 'p1', userId: 'member-uid' }],
+                playerIds: ['p1'], memberUserIds: ['member-uid'], activeGameId: 'game1',
+            });
+            await setDoc(doc(admin, 'games/game1'), { groupId: 'g1', status: 'open', recurrence: 'weekly' });
+            await setDoc(doc(admin, 'games/other-game'), { groupId: 'g2', status: 'open' });
+            await setDoc(doc(admin, 'groups/g1/skippedGames/previous-game'), { ...receipt, gameId: 'previous-game' });
+        });
+    });
+
+    function skipGame(db, data, { deleteGame = true, nextGroupId = 'g1', activeGameId = 'game2' } = {}) {
+        return runTransaction(db, async (transaction) => {
+            const gameRef = doc(db, 'games/game1');
+            await transaction.get(doc(db, 'groups/g1'));
+            await transaction.get(gameRef);
+            transaction.set(doc(db, 'games/game2'), { groupId: nextGroupId, status: 'open', recurrence: 'weekly' });
+            transaction.update(doc(db, 'groups/g1'), { activeGameId });
+            transaction.set(doc(db, 'groups/g1/skippedGames/game1'), data);
+            if (deleteGame) transaction.delete(gameRef);
+        });
+    }
+
+    it.each(['admin-uid', 'coadmin-uid'])('allows %s to skip a fixture', async (uid) => {
+        const db = asUser(env, uid);
+        await assertSucceeds(skipGame(db, { ...receipt, skippedBy: uid }));
+    });
+
+    it('denies a member from skipping a fixture', async () => {
+        const db = asUser(env, 'member-uid');
+        await assertFails(skipGame(db, { ...receipt, skippedBy: 'member-uid' }));
+    });
+
+    it('denies unauthenticated receipt read', async () => {
+        await assertFails(getDoc(doc(asAnon(env), 'groups/g1/skippedGames/previous-game')));
+    });
+
+    it.each([
+        ['mismatched group ID', { groupId: 'g2' }],
+        ['mismatched game ID', { gameId: 'other-game' }],
+        ['another skipping user', { skippedBy: 'member-uid' }],
+        ['next game not made active', { nextGameId: 'game3' }],
+    ])('denies a receipt with %s', async (_label, overrides) => {
+        const db = asUser(env, 'admin-uid');
+        await assertFails(skipGame(db, { ...receipt, ...overrides }));
+    });
+
+    it('denies a receipt that keeps the skipped game', async () => {
+        const db = asUser(env, 'admin-uid');
+        await assertFails(skipGame(db, receipt, { deleteGame: false }));
+    });
+
+    it('denies a receipt whose next game belongs to another group', async () => {
+        const db = asUser(env, 'admin-uid');
+        await assertFails(skipGame(db, receipt, { nextGroupId: 'g2' }));
+    });
+
+    it('denies a receipt without moving the group to the next game', async () => {
+        const db = asUser(env, 'admin-uid');
+        await assertFails(skipGame(db, receipt, { activeGameId: 'game1' }));
+    });
+
+    it.each(['admin-uid', 'member-uid'])('denies receipt updates and deletion by %s', async (uid) => {
+        const db = asUser(env, uid);
+        await assertFails(updateDoc(doc(db, 'groups/g1/skippedGames/previous-game'), { nextGameId: 'x' }));
+        await assertFails(deleteDoc(doc(db, 'groups/g1/skippedGames/previous-game')));
+    });
+});
+
 describe('notifications/* — read/update scoped to recipientIds, no delete', () => {
     beforeEach(async () => {
         await asAdmin(env, async (db) => {

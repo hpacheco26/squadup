@@ -94,14 +94,24 @@ export function buildSavingsEntry(group, game) {
     return { delta: -cost, balanceAfter };
 }
 
-export function buildNextGame(group, game) {
+export function isRecurringGame(game) {
+    return ['weekly', 'monthly'].includes(game?.recurrence);
+}
+
+/** Date (YYYY-MM-DD) of the fixture after `game` in its series, or null if it does not recur. */
+export function nextRecurringDate(game) {
     if (!game.recurrence || game.recurrence === 'none') return null;
-    if (!['weekly', 'monthly'].includes(game.recurrence)) throw new Error('INVALID_GAME_RECURRENCE');
+    if (!isRecurringGame(game)) throw new Error('INVALID_GAME_RECURRENCE');
     const date = new Date(`${game.date}T12:00:00`);
     if (Number.isNaN(date.getTime())) throw new Error('INVALID_GAME_DATE');
     if (game.recurrence === 'weekly') date.setDate(date.getDate() + 7);
     else date.setMonth(date.getMonth() + 1);
-    const nextDate = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+    return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+}
+
+export function buildNextGame(group, game) {
+    const nextDate = nextRecurringDate(game);
+    if (!nextDate) return null;
     return {
         status: 'open', date: nextDate, time: game.time || null,
         location: game.location || '', maxPlayers: game.maxPlayers ?? 10,
@@ -112,4 +122,16 @@ export function buildNextGame(group, game) {
         priceMode: game.priceMode || 'split', pricePerPlayer: game.pricePerPlayer || 0,
         payments: {}, groupId: group.id,
     };
+}
+
+/**
+ * Skip one fixture of a recurring series (weather, not enough players...).
+ * Only the next fixture is opened: no ranks, stats, season progress, debts or
+ * savings change. Prepayments carry over so nobody pays twice.
+ */
+export function buildGameSkip(group, game) {
+    if (!isRecurringGame(game)) throw new Error('GAME_NOT_RECURRING');
+    const nextGame = buildNextGame(group, game);
+    const payments = Object.fromEntries(Object.entries(game.payments || {}).filter(([, paid]) => paid));
+    return { nextGame: { ...nextGame, payments } };
 }

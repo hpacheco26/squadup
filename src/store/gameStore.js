@@ -317,6 +317,43 @@ const useGameStore = create((set) => ({
         }
     },
 
+    // Cancels this fixture only; the series continues with the next one.
+    skipGame: async (groupId, gameId, notifContext) => {
+        try {
+            const result = await GameService.skipGame(groupId, gameId, useAuthStore.getState().user?.uid);
+            if (notifContext && !result.alreadySkipped) {
+                const recipientIds = (notifContext.allPlayers || [])
+                    .filter(p => p.userId && p.userId !== notifContext.senderId)
+                    .map(p => p.userId);
+                if (recipientIds.length > 0) {
+                    NotificationService.send({
+                        type: 'game_skipped',
+                        groupId,
+                        gameId: result.nextGameId,
+                        senderName: notifContext.senderName,
+                        senderId: notifContext.senderId,
+                        recipientIds,
+                        data: {
+                            groupName: notifContext.groupName || '',
+                            gameDate: notifContext.gameDate || '',
+                            nextGameDate: result.nextGame?.date || '',
+                        },
+                    }).catch(() => {});
+                }
+            }
+            set((state) => ({
+                games: state.games.filter(game => game.id !== gameId),
+                upcomingGames: state.upcomingGames.filter(game => game.id !== gameId),
+                game: state.game?.id === gameId ? null : state.game,
+            }));
+            return result;
+        } catch (error) {
+            console.error('[gameStore] skipGame ERROR:', error);
+            set({ error: error.message });
+            throw error;
+        }
+    },
+
     handlePlayerIn: async (gameId, playerId, notifContext) => {
         let previousStatus = null;
         set((state) => {

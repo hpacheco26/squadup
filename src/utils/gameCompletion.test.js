@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildGameCompletion, buildNextGame } from './gameCompletion';
+import { buildGameCompletion, buildGameSkip, buildNextGame, nextRecurringDate } from './gameCompletion';
 
 const makeGroup = () => ({
     id: 'g1', adminId: 'admin', seasonNumber: 0, seasonGamesPlayed: 0, gamesPerSeason: 5,
@@ -115,5 +115,35 @@ describe('per-player pricing and savings', () => {
     it('carries the pricing mode and fee into the next recurring fixture', () => {
         const result = buildGameCompletion(makeGroup(), perPlayerGame(), { team1Goals: 2, team2Goals: 1 });
         expect(result.nextGame).toMatchObject({ priceMode: 'perPlayer', pricePerPlayer: 6, price: 50 });
+    });
+});
+
+describe('skipping one fixture of a recurring series', () => {
+    it('opens the next weekly fixture one week after the skipped game', () => {
+        const { nextGame } = buildGameSkip(makeGroup(), makeGame());
+        expect(nextGame).toMatchObject({
+            status: 'open', date: '2026-10-23', time: '21:45', recurrence: 'weekly',
+            price: 10, playersIn: [], playersOut: [], team1: [], team2: [], groupId: 'g1',
+        });
+        expect(nextGame.playersInvited).toEqual(makeGroup().players);
+    });
+    it('opens the next monthly fixture one month after the skipped game', () => {
+        const { nextGame } = buildGameSkip(makeGroup(), { ...makeGame(), recurrence: 'monthly' });
+        expect(nextGame.date).toBe('2026-11-16');
+    });
+    it('carries prepayments over to the next fixture', () => {
+        const game = { ...makeGame(), payments: { a: true, b: false } };
+        expect(buildGameSkip(makeGroup(), game).nextGame.payments).toEqual({ a: true });
+    });
+    it('returns only the next fixture — no standings, debt or savings changes', () => {
+        const game = { ...makeGame(), priceMode: 'perPlayer', pricePerPlayer: 5 };
+        expect(Object.keys(buildGameSkip({ ...makeGroup(), savingsBalance: 50 }, game))).toEqual(['nextGame']);
+    });
+    it.each([undefined, 'none'])('refuses a non-recurring game (recurrence %s)', (recurrence) => {
+        expect(() => buildGameSkip(makeGroup(), { ...makeGame(), recurrence })).toThrow('GAME_NOT_RECURRING');
+    });
+    it('computes the next recurring date from the game date', () => {
+        expect(nextRecurringDate({ date: '2026-12-31', recurrence: 'weekly' })).toBe('2027-01-07');
+        expect(nextRecurringDate({ date: '2026-12-31', recurrence: 'none' })).toBeNull();
     });
 });

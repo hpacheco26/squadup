@@ -39,6 +39,11 @@ Immutable completion receipt containing the scores, completing admin, timestamp,
 The game result, season counter/archive/reset, unpaid-debt record, fixture deletion, receipt, and recurring fixture creation are committed in one Firestore transaction.
 Retrying a completed game returns its receipt without applying another result.
 
+#### `groups/{groupId}/skippedGames/{gameId}`
+Immutable receipt for one fixture of a recurring series cancelled by an admin (weather, not enough players…): `groupId`, `gameId`, `date`, `skippedBy`, `skippedAt`, `nextGameId`.
+The skipped fixture is deleted and the next one (date + 1 week / 1 month, prepayments carried over) is opened and made `activeGameId` in one transaction.
+Ranks, stats, season progress, debts and the savings balance are untouched. Retrying returns the receipt.
+
 Season recap acknowledgements are device-local and keyed by auth UID and group. All signed-in routes subscribe to the user's groups.
 The latest ended season is queued for each group, including on the first visit from a new device; older archives remain available in season history.
 Planned fixtures keep their attendance and teams unchanged across manual season endings; screens and team balancing resolve member ranks from the current group roster instead of stale fixture snapshots.

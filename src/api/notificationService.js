@@ -7,6 +7,7 @@ const notificationsRef = collection(db, 'notifications');
  * Notification types:
  * - game_created: A new game was scheduled
  * - game_cancelled: A game was cancelled/deleted
+ * - game_skipped: One fixture of a recurring series was cancelled; the next one opened
  * - player_in: A player confirmed attendance
  * - player_out: A player declined attendance
  * - game_confirmed: Game reached minimum players
