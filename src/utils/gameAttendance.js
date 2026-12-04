@@ -28,14 +28,8 @@ export function removeFromLineup(game, playerId) {
     return Object.keys(updates).length ? updates : null;
 }
 
-/**
- * Whether `uid` may manage a fixture: its creator or any admin of its group.
- * Group admins are checked too because older recurring fixtures were opened
- * without an `adminId`.
- */
+/** Whether `uid` may manage a fixture: any admin of the fixture's group. */
 export function canManageGame(game, group, uid) {
-    if (!uid || !game) return false;
-    if (game.adminId === uid) return true;
-    if (!group || group.id !== game.groupId) return false;
+    if (!uid || !game || !group || group.id !== game.groupId) return false;
     return group.adminId === uid || !!group.adminIds?.includes(uid);
 }

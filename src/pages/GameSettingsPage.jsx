@@ -697,11 +697,11 @@ function GameSettingsPage() {
                 setCreateError(t('gameUpdateFailed'));
             }
         } else {
-            gameData.adminId = user?.uid || null;
-            gameData._senderName = playerData?.firstName || 'Someone';
-            gameData._groupName = group?.name || '';
             try {
-                const created = await createGame(gameData);
+                const created = await createGame(gameData, {
+                    senderName: playerData?.firstName || 'Someone',
+                    groupName: group?.name || '',
+                });
                 setSubmitting(false);
                 if (created?.id) navigate(`/pregame/${created.id}`);
                 else if (baseGroupId) navigate(`/groups/${baseGroupId}`);

@@ -234,8 +234,8 @@ const useGameStore = create((set) => ({
         }
     },
 
-    // Create a new game
-    createGame: async (gameData) => {
+    // Create a new game. Notification details stay out of the stored game.
+    createGame: async (gameData, notifContext = {}) => {
         if (useGameStore.getState().loading) return;
         set({ loading: true, error: null });
         console.log('[gameStore] createGame called with groupId:', gameData.groupId);
@@ -246,18 +246,19 @@ const useGameStore = create((set) => ({
             logEvent('game_created', { gameId: newGame.id, groupId: gameData.groupId, playerCount: (gameData.playersInvited || []).length });
 
             // Notify all invited players
+            const senderId = useAuthStore.getState().user?.uid || null;
             const recipientIds = (gameData.playersInvited || [])
-                .filter(p => p.userId && p.userId !== gameData.adminId)
+                .filter(p => p.userId && p.userId !== senderId)
                 .map(p => p.userId);
             if (recipientIds.length > 0) {
                 NotificationService.send({
                     type: 'game_created',
                     groupId: gameData.groupId,
                     gameId: newGame.id,
-                    senderName: gameData._senderName || 'Someone',
-                    senderId: gameData.adminId,
+                    senderName: notifContext.senderName || 'Someone',
+                    senderId,
                     recipientIds,
-                    data: { groupName: gameData._groupName || '', gameDate: gameData.date || '' },
+                    data: { groupName: notifContext.groupName || '', gameDate: gameData.date || '' },
                 }).catch(() => {});
             }
             return newGame;

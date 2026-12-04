@@ -46,7 +46,6 @@ describe('game completion', () => {
             b: { name: '', amount: 5, paid: false },
         });
         expect(result.nextGame).toMatchObject({ date: '2026-10-23', time: '21:45', playersPerTeam: 4, subMode: 'manual', payments: {} });
-        expect(result.nextGame.adminId).toBeNull();
     });
     it('rejects invalid scores and team duplicates rather than saving partial results', () => {
         expect(() => buildGameCompletion(makeGroup(), makeGame(), { team1Goals: -1, team2Goals: 0 })).toThrow('INVALID_GAME_SCORE');
@@ -131,9 +130,6 @@ describe('skipping one fixture of a recurring series', () => {
     it('opens the next monthly fixture one month after the skipped game', () => {
         const { nextGame } = buildGameSkip(makeGroup(), { ...makeGame(), recurrence: 'monthly' });
         expect(nextGame.date).toBe('2026-11-16');
-    });
-    it('keeps the fixture admin on the next fixture', () => {
-        expect(buildGameSkip(makeGroup(), { ...makeGame(), adminId: 'admin' }).nextGame.adminId).toBe('admin');
     });
     it('carries prepayments over to the next fixture', () => {
         const game = { ...makeGame(), payments: { a: true, b: false } };

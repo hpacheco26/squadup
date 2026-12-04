@@ -49,15 +49,13 @@ describe('removeFromLineup', () => {
 
 describe('canManageGame', () => {
     const group = { id: 'g1', adminId: 'owner', adminIds: ['owner', 'co'] };
-    it('allows the fixture creator', () => {
-        expect(canManageGame({ groupId: 'g1', adminId: 'creator' }, group, 'creator')).toBe(true);
-    });
-    it.each(['owner', 'co'])('allows group admin %s on a fixture without adminId', (uid) => {
+    it.each(['owner', 'co'])('allows group admin %s', (uid) => {
         expect(canManageGame({ groupId: 'g1' }, group, uid)).toBe(true);
     });
-    it('denies plain members and missing users', () => {
-        expect(canManageGame({ groupId: 'g1', adminId: 'owner' }, group, 'member')).toBe(false);
-        expect(canManageGame({ groupId: 'g1', adminId: 'owner' }, group, undefined)).toBe(false);
+    it('denies plain members, missing users and a stale creator field', () => {
+        expect(canManageGame({ groupId: 'g1' }, group, 'member')).toBe(false);
+        expect(canManageGame({ groupId: 'g1' }, group, undefined)).toBe(false);
+        expect(canManageGame({ groupId: 'g1', adminId: 'member' }, group, 'member')).toBe(false);
     });
     it("ignores a different group's admins", () => {
         expect(canManageGame({ groupId: 'g2' }, group, 'owner')).toBe(false);
