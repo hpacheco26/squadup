@@ -65,6 +65,7 @@ const pt = {
   noActiveGameToast: 'Ainda não há um jogo ativo neste grupo.',
   noActiveGameTitle: 'Sem jogo ativo',
   noActiveGameSubtitle: 'Marca um jogo para preparar a tua equipa.',
+  leaderboardEmpty: 'Ainda não houve jogos nesta temporada.',
   leaderboard: 'Classificação',
   player: 'Jogador',
   mostWins: 'Mais Vitórias',

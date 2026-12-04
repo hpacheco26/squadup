@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+    buildLeaderboard,
     DEFAULT_GAMES_PER_SEASON,
     MIN_GAMES_PER_SEASON,
     MAX_GAMES_PER_SEASON,
@@ -237,5 +238,26 @@ describe('withSeasonDefaults / hasSeasonFields', () => {
         expect(hasSeasonFields({ seasonNumber: 0 })).toBe(true);
         expect(hasSeasonFields({})).toBe(false);
         expect(hasSeasonFields(null)).toBe(false);
+    });
+});
+
+describe('buildLeaderboard', () => {
+    const player = (id, rank, wins = 0, draws = 0, losses = 0) => ({ id, rank, stats: { wins, draws, losses } });
+
+    it('leaves out players with no games this season', () => {
+        const rows = buildLeaderboard([player('a', 2, 1), player('b', 4), { id: 'c', rank: 1 }]);
+        expect(rows.map(p => p.id)).toEqual(['a']);
+    });
+    it('keeps players whose only games are draws or losses', () => {
+        const rows = buildLeaderboard([player('d', 1, 0, 1), player('l', 0, 0, 0, 1)]);
+        expect(rows.map(p => p.id)).toEqual(['d', 'l']);
+    });
+    it('sorts by rank, then wins, then fewer losses, and adds totals', () => {
+        const rows = buildLeaderboard([player('x', 1, 1, 0, 2), player('y', 2, 1), player('z', 1, 1, 0, 1), player('w', 1, 2)]);
+        expect(rows.map(p => p.id)).toEqual(['y', 'w', 'z', 'x']);
+        expect(rows[3]).toMatchObject({ wins: 1, draws: 0, losses: 2, totalGames: 3 });
+    });
+    it('handles a missing roster', () => {
+        expect(buildLeaderboard(undefined)).toEqual([]);
     });
 });

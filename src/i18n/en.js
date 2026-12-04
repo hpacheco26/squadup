@@ -68,6 +68,7 @@ const en = {
   noActiveGameToast: 'No active game in this group yet.',
   noActiveGameTitle: 'No active game',
   noActiveGameSubtitle: 'Schedule a game to get your squad ready.',
+  leaderboardEmpty: 'No games played yet this season.',
   leaderboard: 'Leaderboard',
   player: 'Player',
 

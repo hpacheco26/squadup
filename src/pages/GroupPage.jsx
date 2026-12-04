@@ -12,6 +12,7 @@ import RankTierList from '../components/RankTierList';
 import SeasonBanner from '../components/SeasonBanner';
 import StatHighlights from '../components/cards/StatHighlights';
 import theme from '../theme';
+import { buildLeaderboard } from '../utils/seasons';
 
 import { Trophy, Swords, Minus } from 'lucide-react';
 
@@ -36,16 +37,8 @@ function GroupPage() {
 
     console.log('[GroupPage] render, games:', games.map(g => ({ id: g.id, status: g.status })));
 
-    // All players sorted by rank (desc), then wins (desc)
-    const sortedPlayers = (group?.players || [])
-        .map(p => ({
-            ...p,
-            wins: p.stats?.wins || 0,
-            draws: p.stats?.draws || 0,
-            losses: p.stats?.losses || 0,
-            totalGames: (p.stats?.wins || 0) + (p.stats?.draws || 0) + (p.stats?.losses || 0),
-        }))
-        .sort((a, b) => b.rank - a.rank || b.wins - a.wins || a.losses - b.losses);
+    // Players with at least one game this season, best first
+    const sortedPlayers = buildLeaderboard(group?.players);
 
     if (!group || group.id !== id) return <Loader />;
 
@@ -72,11 +65,15 @@ function GroupPage() {
                 <StatHighlights players={group?.players || []} t={t} />
 
                 {/* Player Leaderboard */}
-                {sortedPlayers.length > 0 && (
+                {(group?.players || []).length > 0 && (
                     <div style={{ marginBottom: '24px' }}>
                         <p style={{ fontSize: '0.8rem', color: 'var(--c-text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: '600', textAlign: 'center', marginBottom: '16px' }}>
                             {t('leaderboard')}
                         </p>
+
+                        {sortedPlayers.length === 0 ? (
+                            <p style={leaderboardEmptyStyle}>{t('leaderboardEmpty')}</p>
+                        ) : (<>
 
                         {/* Header row */}
                         <div style={{
@@ -165,11 +162,16 @@ function GroupPage() {
                                 );
                             })}
                         </div>
+                        </>)}
                     </div>
                 )}
             </div>
         </>
     );
 }
+
+const leaderboardEmptyStyle = {
+    textAlign: 'center', fontSize: '0.85rem', color: 'var(--c-text-muted)', margin: 0,
+};
 
 export default GroupPage;
