@@ -1,26 +1,31 @@
-# Push Notifications (FCM)
+# Push Notifications (mobile only)
 
-End-to-end flow for browser + native push.
+Pushes go to the Android/iOS app only, through Firebase Cloud Messaging and
+[`@capacitor-firebase/messaging`](https://github.com/capawesome-team/capacitor-firebase/tree/main/packages/messaging).
+The web app does not receive notifications.
 
 ## 1. Token registration
-- [notificationStore.js](../src/store/notificationStore.js) requests permission, then `getToken()` from Firebase Messaging.
-- Token is upserted to `fcmTokens/{uid}.tokens[]` (deduplicated).
+- [notificationStore.js](../src/store/notificationStore.js) (via [pushService.js](../src/api/pushService.js)) runs after login in the native app:
+  asks for the OS permission once, gets the FCM token and adds it to `fcmTokens/{uid}.tokens[]` (`arrayUnion`).
+- Token refreshes are saved as they arrive. Logout, account deletion and the settings toggle remove this device's token.
+- On by default in the app; users can turn it off in **Settings → Push Notifications** (only shown in the app).
 
 ## 2. Trigger
-- App writes a doc to `notifications/{id}` with `recipientIds[]`.
-- Cloud Function `sendPushNotification` (see [cloud-functions.md](cloud-functions.md)) fans out FCM messages to every recipient's tokens.
+- The app writes `notifications/{id}` with `recipientIds[]` ([notificationService.js](../src/api/notificationService.js)).
+- Cloud Function `sendPushNotification` (see [cloud-functions.md](cloud-functions.md)) sends one FCM message per recipient token,
+  on the Android channel `games` (created by the app) with sound, and `data.gameId`/`data.groupId`.
 
-## 3. Foreground handling
-- Browsers receive payload via `onMessage()`; the store shows a `new Notification(...)` if permission allows.
+## 3. Tapping a push
+- `notificationActionPerformed` → the app opens `/pregame/{gameId}`.
+- iOS shows pushes while the app is open (`presentationOptions` in `capacitor.config.json`); Android shows them only in the background.
 
-## 4. Background / closed tab
-- [public/firebase-messaging-sw.js](../public/firebase-messaging-sw.js) handles `setBackgroundMessageHandler` and shows a system notification.
-- Service worker scope is set explicitly to avoid PWA conflicts.
+## 4. Retention
+- Each doc gets `expireAt` = creation + 7 days. The TTL policy on `notifications.expireAt` (declared in
+  [firestore.indexes.json](../firestore.indexes.json)) deletes expired docs. Nothing reads a doc after the push is sent.
+- Docs created before TTL: [scripts/cleanup-notifications.cjs](../scripts/cleanup-notifications.cjs) (dry run by default).
 
-## 5. Native (Capacitor)
-- Android receives FCM via `google-services.json` (configured at app level).
-- iOS requires APNs cert + `GoogleService-Info.plist` (see [mobile-build.md](mobile-build.md)).
-
-## Permissions UX
-
-The app surfaces a permission prompt opportunistically — never on first paint. See `notificationStore.requestPermission`.
+## Native setup (once per platform)
+- **Android:** `android/app/google-services.json` from the Firebase console (not committed).
+- **iOS:** `ios/App/App/GoogleService-Info.plist` (not committed) added to the Xcode target; enable the
+  **Push Notifications** capability; upload an APNs auth key in Firebase → Project settings → Cloud Messaging.
+  `AppDelegate.swift` forwards APNs callbacks to the plugin and `Info.plist` enables the `remote-notification` background mode.

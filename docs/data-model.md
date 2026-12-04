@@ -73,14 +73,15 @@ Planned fixtures keep their attendance and teams unchanged across manual season 
 - `active: boolean`
 
 ## `notifications/{notifId}`
-- `type: 'gameInvite' | 'gameUpdate' | ...`
+- `type: 'game_created' | 'game_cancelled' | 'game_skipped' | 'player_in' | 'player_out' | 'game_confirmed' | 'game_needs_players'`
 - `groupId, gameId: string`
 - `senderId, senderName: string`
-- `recipientIds: string[]`
+- `recipientIds: string[]` — auth uids
 - `data: object`
 - `createdAt: Timestamp`
+- `expireAt: Timestamp` — creation + 7 days; deleted by the TTL policy
 
-Triggers [`sendPushNotification`](../functions/index.js) on create.
+Triggers [`sendPushNotification`](../functions/index.js) on create; never read by the app. See [notifications.md](notifications.md).
 
 ## `gameDebts/{debtId}`
 - `groupId, gameId: string`

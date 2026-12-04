@@ -2,7 +2,6 @@ import { initializeApp } from 'firebase/app';
 import { getAuth, connectAuthEmulator } from 'firebase/auth';
 import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
 import { getAnalytics, logEvent as firebaseLogEvent, isSupported as isAnalyticsSupported } from 'firebase/analytics';
-import { getMessaging, isSupported } from 'firebase/messaging';
 
 const firebaseConfig = {
   apiKey: "AIzaSyCbe0n03WFN4g-Z0TCKJtRJNiUzctffCNQ",
@@ -42,14 +41,6 @@ if (import.meta.env.VITE_USE_FIREBASE_EMULATOR === '1' && isLocalHost) {
   }
 }
 
-// FCM messaging — only initialized if browser supports it
-let messaging = null;
-isSupported().then(supported => {
-  if (supported) {
-    messaging = getMessaging(app);
-  }
-});
-
 // Firebase Analytics — only in production and if measurementId is set
 let analytics = null;
 if (firebaseConfig.measurementId) {
@@ -65,5 +56,4 @@ export function logEvent(eventName, params) {
   if (analytics) firebaseLogEvent(analytics, eventName, params);
 }
 
-export const getMessagingInstance = () => messaging;
 export { auth, db };

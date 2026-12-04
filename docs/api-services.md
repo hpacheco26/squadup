@@ -21,8 +21,10 @@ Each service in [src/api](../src/api) is a thin wrapper around the Firebase SDK.
 - `createInvite(group, uid)`, `getInvite(code)`, `deactivateInvite(code)`
 
 ## [notificationService.js](../src/api/notificationService.js)
-- `subscribeToNotifications(uid, cb)` — last-24h, indexed query
-- `markRead`, `archive`
+- `send(notification)` — writes the doc that triggers the mobile push (with `expireAt` for TTL)
+
+## [pushService.js](../src/api/pushService.js)
+- Native-only wrapper around `@capacitor-firebase/messaging`: permission, FCM token, `fcmTokens/{uid}` add/remove, tap and token-refresh listeners
 
 ## [gameDebtService.js](../src/api/gameDebtService.js)
 - Tracks per-player debt for a finished game.

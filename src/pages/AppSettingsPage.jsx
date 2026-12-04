@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
     Shield, Trash2, FileText, Code, LogOut, Moon,
@@ -17,7 +17,7 @@ import {
 function AppSettingsPage() {
     const { user, playerData, updateUser, logout, deleteAccount } = useAuthStore();
     const { lang, setLang, t } = useLanguageStore();
-    const { enabled: notificationsEnabled, setEnabled: setNotificationsEnabled, requestPermission, permission } = useNotificationStore();
+    const { supported: pushSupported, enabled: notificationsEnabled, enable: enablePush, disable: disablePush, refreshPermission, permission } = useNotificationStore();
     const { darkMode, toggleDarkMode } = useThemeStore();
     const navigate = useNavigate();
 
@@ -61,14 +61,16 @@ function AppSettingsPage() {
         }
     };
 
+    useEffect(() => {
+        if (pushSupported) refreshPermission();
+    }, [pushSupported, refreshPermission]);
+
+    // Push is mobile-only; the toggle only shows in the Android/iOS app.
     const handleToggleNotifications = async (next) => {
-        if (next) {
-            const result = await requestPermission(user?.uid);
-            if (result === 'granted') setNotificationsEnabled(true, user?.uid);
-        } else {
-            setNotificationsEnabled(false);
-        }
+        if (next) await enablePush(user?.uid);
+        else await disablePush(user?.uid);
     };
+    const pushOn = notificationsEnabled && permission === 'granted';
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
@@ -99,7 +101,7 @@ function AppSettingsPage() {
 
                 {/* PREFERENCES */}
                 <SectionLabel>{t('preferences') || 'Preferences'}</SectionLabel>
-                <SettingsGroup footer={permission === 'denied' ? t('notificationsDenied') : undefined}>
+                <SettingsGroup footer={pushSupported && notificationsEnabled && permission === 'denied' ? t('notificationsDenied') : undefined}>
                     <SettingsRow label={t('language')} chevron={false}>
                         <SettingsSegmented
                             value={lang}
@@ -107,12 +109,14 @@ function AppSettingsPage() {
                             options={[{ value: 'en', label: 'EN' }, { value: 'pt', label: 'PT' }]}
                         />
                     </SettingsRow>
-                    <SettingsRow label={t('darkMode')} icon={Moon} chevron={false}>
+                    <SettingsRow label={t('darkMode')} icon={Moon} chevron={false} last={!pushSupported}>
                         <SettingsToggle value={darkMode} onChange={toggleDarkMode} />
                     </SettingsRow>
-                    <SettingsRow label={t('pushNotifications')} chevron={false} last>
-                        <SettingsToggle value={notificationsEnabled} onChange={handleToggleNotifications} />
-                    </SettingsRow>
+                    {pushSupported && (
+                        <SettingsRow label={t('pushNotifications')} chevron={false} last>
+                            <SettingsToggle value={pushOn} onChange={handleToggleNotifications} />
+                        </SettingsRow>
+                    )}
                 </SettingsGroup>
 
                 {/* LEGAL */}

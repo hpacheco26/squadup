@@ -24,6 +24,14 @@ Completion requires an online transaction; on failure the fixture stays availabl
 Do not roll back hosting alone to an old client that completes games without receipts: old clients do not implement
 the new atomic completion protocol. Have active admins reload the app after release before finishing a game.
 
+## Mobile push release
+
+1. Native setup per [notifications.md](notifications.md#native-setup-once-per-platform) (config files, iOS capability, APNs key).
+2. `npm install && npm run cap:sync`, then build both apps.
+3. Deploy the function (mobile payload) and indexes (removes the old notifications index, enables TTL on `notifications.expireAt`):
+   `firebase deploy --only functions,firestore:indexes --project squadup-a3a55`.
+4. Run [cleanup-notifications.cjs](../scripts/cleanup-notifications.cjs) without `--apply` to see the counts, then with `--apply`.
+
 ## Cloud Functions
 
 ```pwsh
