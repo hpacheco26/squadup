@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { removeFromLineup } from './gameAttendance';
+import { canManageGame, removeFromLineup } from './gameAttendance';
 
 const p = (id) => ({ id, firstName: 'P', lastName: id });
 
@@ -44,5 +44,22 @@ describe('removeFromLineup', () => {
         expect(updates).toEqual({ team1: [] });
         expect(updates.playersIn).toBeUndefined();
         expect(updates.payments).toBeUndefined();
+    });
+});
+
+describe('canManageGame', () => {
+    const group = { id: 'g1', adminId: 'owner', adminIds: ['owner', 'co'] };
+    it('allows the fixture creator', () => {
+        expect(canManageGame({ groupId: 'g1', adminId: 'creator' }, group, 'creator')).toBe(true);
+    });
+    it.each(['owner', 'co'])('allows group admin %s on a fixture without adminId', (uid) => {
+        expect(canManageGame({ groupId: 'g1' }, group, uid)).toBe(true);
+    });
+    it('denies plain members and missing users', () => {
+        expect(canManageGame({ groupId: 'g1', adminId: 'owner' }, group, 'member')).toBe(false);
+        expect(canManageGame({ groupId: 'g1', adminId: 'owner' }, group, undefined)).toBe(false);
+    });
+    it("ignores a different group's admins", () => {
+        expect(canManageGame({ groupId: 'g2' }, group, 'owner')).toBe(false);
     });
 });

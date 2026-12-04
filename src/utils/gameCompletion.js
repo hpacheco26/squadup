@@ -120,7 +120,7 @@ export function buildNextGame(group, game) {
         team1: [], team2: [], subTime: game.subTime ?? 5, subMode: game.subMode || 'auto',
         recurrence: game.recurrence, price: game.price || 0,
         priceMode: game.priceMode || 'split', pricePerPlayer: game.pricePerPlayer || 0,
-        payments: {}, groupId: group.id,
+        payments: {}, groupId: group.id, adminId: game.adminId ?? null,
     };
 }
 
