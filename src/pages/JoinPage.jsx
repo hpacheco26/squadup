@@ -23,6 +23,15 @@ function JoinPage() {
     const [pendingAction, setPendingAction] = useState(null);
     const [joinError, setJoinError] = useState('');
 
+    // A game link sends non-members here first; once they're in, return them to it.
+    const continueAfterJoin = () => {
+        const next = sessionStorage.getItem('afterJoin');
+        sessionStorage.removeItem('afterJoin');
+        if (!next?.startsWith('/game-invite/')) return false;
+        navigate(next, { replace: true });
+        return true;
+    };
+
     useEffect(() => {
         async function load() {
             try {
@@ -41,6 +50,7 @@ function JoinPage() {
                 // Check if user is already a linked player in this group
                 const alreadyLinked = grp.players.some(p => p.userId === user.uid);
                 if (alreadyLinked) {
+                    if (continueAfterJoin()) return;
                     setStatus('already');
                     return;
                 }
@@ -74,6 +84,7 @@ function JoinPage() {
         );
         try {
             await GroupService.updateGroup(group.id, { players: updatedPlayers });
+            if (continueAfterJoin()) return;
             setStatus('joined');
         } catch (err) {
             console.error('handleClaimPlayer error:', err);
@@ -108,6 +119,7 @@ function JoinPage() {
         const updatedPlayers = [...group.players, newPlayer];
         try {
             await GroupService.updateGroup(group.id, { players: updatedPlayers });
+            if (continueAfterJoin()) return;
             setStatus('joined');
         } catch (err) {
             console.error('handleJoinAsNew error:', err);

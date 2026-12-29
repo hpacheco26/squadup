@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { collection, doc, getDoc, getDocs, setDoc, updateDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore';
 import { getTestEnv } from './helpers';
 
 let testDb;
@@ -73,19 +73,19 @@ describe('season completion transactions', () => {
         expect(archive.standings[0]).toMatchObject({ id: 'a', rank: 3, wins: 3 });
         expect(archive.gamesPlayed).toBe(5);
         expect((await getDoc(doc(testDb, 'games/game1'))).exists()).toBe(false);
-        const games = await getDocs(collection(testDb, 'games'));
+        const games = await getDocs(query(collection(testDb, 'games'), where('groupId', '==', 'g1')));
         expect(games.size).toBe(1);
         expect(games.docs[0].id).toBe(group.activeGameId);
-        expect((await getDocs(collection(testDb, 'gameDebts'))).size).toBe(1);
+        expect((await getDocs(query(collection(testDb, 'gameDebts'), where('groupId', '==', 'g1')))).size).toBe(1);
         await GameService.completeGame('g1', 'game1', score, 'admin-uid');
-        expect((await getDocs(collection(testDb, 'games'))).size).toBe(1);
+        expect((await getDocs(query(collection(testDb, 'games'), where('groupId', '==', 'g1')))).size).toBe(1);
     });
 
     it('does not delete the fixture or change ranks on a failed result', async () => {
         await expect(GameService.completeGame('g1', 'game1', { team1Goals: -1, team2Goals: 0 }, 'admin-uid')).rejects.toThrow();
         expect((await getDoc(doc(testDb, 'games/game1'))).exists()).toBe(true);
         expect((await getDoc(doc(testDb, 'groups/g1'))).data().seasonGamesPlayed).toBe(4);
-        expect((await getDocs(collection(testDb, 'gameDebts'))).empty).toBe(true);
+        expect((await getDocs(query(collection(testDb, 'gameDebts'), where('groupId', '==', 'g1')))).empty).toBe(true);
     });
 
     it('allows manual ending with a planned fixture and preserves it unchanged', async () => {
@@ -130,7 +130,7 @@ describe('season completion transactions', () => {
         const game = { groupId: 'g1', status: 'open' };
         const results = await Promise.allSettled([GameService.createGame(game), GameService.createGame(game)]);
         expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
-        expect((await getDocs(collection(testDb, 'games'))).size).toBe(1);
+        expect((await getDocs(query(collection(testDb, 'games'), where('groupId', '==', 'g1')))).size).toBe(1);
     });
 });
 
@@ -149,7 +149,7 @@ describe('cancelling games', () => {
         expect(await groupDoc()).toEqual({ ...before, activeGameId: result.nextGameId, liveGameId: null });
         expect(await exists('games/game1')).toBe(false);
         expect((await getDoc(doc(testDb, 'games', result.nextGameId))).data()).toMatchObject({ date: '2026-10-23', recurrence: 'weekly' });
-        expect((await getDocs(collection(testDb, 'gameDebts'))).empty).toBe(true);
+        expect((await getDocs(query(collection(testDb, 'gameDebts'), where('groupId', '==', 'g1')))).empty).toBe(true);
     });
 
     it('skips a monthly fixture, and the next one can be skipped too', async () => {
@@ -157,12 +157,12 @@ describe('cancelling games', () => {
         const first = await GameService.skipGame('g1', 'game1', 'admin-uid');
         const second = await GameService.skipGame('g1', first.nextGameId, 'admin-uid');
         expect(second.nextGame.date).toBe('2026-12-16');
-        expect((await getDocs(collection(testDb, 'games'))).size).toBe(1);
+        expect((await getDocs(query(collection(testDb, 'games'), where('groupId', '==', 'g1')))).size).toBe(1);
     });
 
     it('opens a single next fixture when two admins skip at once', async () => {
         await Promise.allSettled([1, 2].map(() => GameService.skipGame('g1', 'game1', 'admin-uid')));
-        expect((await getDocs(collection(testDb, 'games'))).size).toBe(1);
+        expect((await getDocs(query(collection(testDb, 'games'), where('groupId', '==', 'g1')))).size).toBe(1);
         expect(await GameService.skipGame('g1', 'game1', 'admin-uid')).toMatchObject({ alreadySkipped: true });
     });
 
@@ -172,7 +172,7 @@ describe('cancelling games', () => {
             GameService.skipGame('g1', 'game1', 'admin-uid'),
         ]);
         expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
-        expect((await getDocs(collection(testDb, 'games'))).size).toBe(1);
+        expect((await getDocs(query(collection(testDb, 'games'), where('groupId', '==', 'g1')))).size).toBe(1);
         expect(await exists('groups/g1/completedGames/game1')).not.toBe(await exists('groups/g1/skippedGames/game1'));
     });
 
@@ -193,12 +193,38 @@ describe('cancelling games', () => {
         await updateDoc(doc(testDb, 'groups/g1'), { liveGameId: 'game1', activeGameId: 'game1' });
         await GameService.deleteGame('game1');
         expect(await groupDoc()).toMatchObject({ liveGameId: null, activeGameId: null });
-        expect((await getDocs(collection(testDb, 'games'))).empty).toBe(true);
+        expect((await getDocs(query(collection(testDb, 'games'), where('groupId', '==', 'g1')))).empty).toBe(true);
     });
 
     it('finishes a game even if another game is still flagged live', async () => {
         await updateDoc(doc(testDb, 'groups/g1'), { liveGameId: 'gone', seasonGamesPlayed: 0 });
         await GameService.completeGame('g1', 'game1', { team1Goals: 1, team2Goals: 0 }, 'admin-uid');
         expect(await groupDoc()).toMatchObject({ seasonGamesPlayed: 1, liveGameId: null });
+    });
+});
+
+describe('groups that are still being saved', () => {
+    it('reports a new group only once its games and seasons can be read', async () => {
+        let unsub;
+        try {
+            let ready;
+            const listening = new Promise(resolve => { ready = resolve; });
+            const reads = new Promise((resolve, reject) => {
+                unsub = GroupService.subscribeToGroupsByUser('admin-uid', groups => {
+                    ready();
+                    const created = groups.find(g => g.name === 'New Squad');
+                    if (!created) return;
+                    Promise.all([SeasonService.getSeason(created.id, 0), GameService.getGamesByGroup(created.id)]).then(resolve, reject);
+                });
+            });
+            await listening;
+            const creating = GroupService.createGroup({
+                name: 'New Squad', adminId: 'admin-uid', adminIds: ['admin-uid'], players: [players[0]],
+            });
+            expect(await reads).toEqual([null, []]);
+            await creating;
+        } finally {
+            unsub?.();
+        }
     });
 });

@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { CheckCircle2, XCircle } from 'lucide-react';
+import PropTypes from 'prop-types';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { CheckCircle2, XCircle, Users } from 'lucide-react';
 import { FaGoogle } from 'react-icons/fa';
 import GameService from '../api/gameService';
 import GroupService from '../api/groupService';
+import InviteService from '../api/inviteService';
+import getMyInviteStatus from '../utils/myInviteStatus';
 import { withCurrentPlayerRanks } from '../utils/seasons';
 import { canRespondAs } from '../utils/gameAttendance';
 import useAuthStore from '../store/authStore';
@@ -17,49 +20,104 @@ import styles from './GameInvitePage.module.css';
 
 function GameInvitePage() {
     const { gameId } = useParams();
+    const [searchParams] = useSearchParams();
+    const inviteCode = searchParams.get('invite');
+    const navigate = useNavigate();
     const { t } = useLanguageStore();
     const { user, loginWithGoogle } = useAuthStore();
     const [game, setGame] = useState(null);
     const [group, setGroup] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
-    const [respondedPlayerId, setRespondedPlayerId] = useState(null);
+    // Set when the viewer isn't in the game's group: { invite } holds the active
+    // invite to join through, or null when the link carries no usable code.
+    const [notMember, setNotMember] = useState(null);
     const [respondedStatus, setRespondedStatus] = useState(null);
+    // Bumped to re-run the load (retry button / connection restored).
+    const [reloadKey, setReloadKey] = useState(0);
+    const [offline, setOffline] = useState(false);
+
+    // When the connection comes back after an offline failure, reload automatically.
+    useEffect(() => {
+        if (!offline) return;
+        const onOnline = () => setReloadKey(k => k + 1);
+        window.addEventListener('online', onOnline);
+        return () => window.removeEventListener('online', onOnline);
+    }, [offline]);
 
     useEffect(() => {
         if (!user) return;
+        let cancelled = false;
+
+        // Firestore throws `unavailable` ("client is offline") when the device has
+        // no connection yet — common on iOS right after the app resumes. Retry a
+        // few times before giving up.
+        async function withRetry(fn) {
+            const delays = [500, 1500, 3000];
+            for (let attempt = 0; ; attempt++) {
+                try {
+                    return await fn();
+                } catch (err) {
+                    if (err?.code !== 'unavailable' || attempt >= delays.length || cancelled) throw err;
+                    await new Promise(r => setTimeout(r, delays[attempt]));
+                }
+            }
+        }
+
+        async function loadInvite() {
+            const invite = inviteCode ? await InviteService.getInviteByCode(inviteCode).catch(() => null) : null;
+            setNotMember({ invite: invite?.active ? invite : null });
+        }
 
         async function load() {
             setLoading(true);
+            setNotMember(null);
+            setError(null);
+            setOffline(false);
             try {
-                const gameData = await GameService.getGameById(gameId);
+                const gameData = await withRetry(() => GameService.getGameById(gameId));
+                if (cancelled) return;
                 if (!gameData) {
                     setError(t('gameEndedOrGone'));
                     setLoading(false);
                     return;
                 }
-                setGame(gameData);
-
-                if (gameData.groupId) {
-                    const grp = await GroupService.getGroupById(gameData.groupId);
+                const grp = gameData.groupId ? await withRetry(() => GroupService.getGroupById(gameData.groupId)) : null;
+                if (cancelled) return;
+                if (!grp?.players?.some(p => p.userId === user.uid)) {
+                    await loadInvite();
+                } else {
+                    setGame(gameData);
                     setGroup(grp);
                 }
-
-                const stored = localStorage.getItem(`game-response-${gameId}`);
-                if (stored) {
-                    const parsed = JSON.parse(stored);
-                    setRespondedPlayerId(parsed.playerId);
-                    setRespondedStatus(parsed.status);
-                }
             } catch (err) {
-                console.error('Failed to load game invite:', err);
-                setError(t('failedToLoadGame'));
+                if (cancelled) return;
+                // Members-only rules deny non-members outright; treat that like "not in group".
+                if (err?.code === 'permission-denied') {
+                    await loadInvite();
+                } else if (err?.code === 'unavailable') {
+                    // Connectivity problem on the user's side, not an app bug —
+                    // warn (not reported to Sentry) and offer a retry.
+                    console.warn('Game invite load failed: client offline', err);
+                    setOffline(true);
+                    setError(t('failedToLoadGame'));
+                } else {
+                    console.error('Failed to load game invite:', err);
+                    setError(t('failedToLoadGame'));
+                }
             }
-            setLoading(false);
+            if (!cancelled) setLoading(false);
         }
         load();
+        return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [gameId, user]);
+    }, [gameId, user, inviteCode, reloadKey]);
+
+    const handleJoinGroup = () => {
+        // JoinPage sends the user back here once they're in the group.
+        sessionStorage.setItem('afterJoin', `/game-invite/${gameId}`);
+        navigate(`/join/${notMember.invite.code}`);
+    };
 
     const linkedPlayerId = group?.players?.find(p => p.userId && p.userId === user?.uid)?.id || null;
     const isGroupAdmin = !!user?.uid && (group?.adminId === user.uid || !!group?.adminIds?.includes(user.uid));
@@ -87,12 +145,7 @@ function GameInvitePage() {
 
         await GameService.updateGame(gameId, updates);
         setGame(prev => ({ ...prev, ...updates }));
-        setRespondedPlayerId(player.id);
         setRespondedStatus(status);
-        localStorage.setItem(`game-response-${gameId}`, JSON.stringify({
-            playerId: player.id,
-            status,
-        }));
     };
 
     // --- Not authenticated — show auth gate ---
@@ -118,15 +171,46 @@ function GameInvitePage() {
     if (error) {
         return (
             <Shell>
-                <div className={styles.errorIcon}>⚠️</div>
-                <p className={styles.heading} style={{ color: theme.danger }}>{t('oops')}</p>
-                <p className={styles.subtitle}>{error}</p>
+                <div className={styles.authGate}>
+                    <div className={styles.errorIcon}>⚠️</div>
+                    <p className={styles.heading} style={{ color: theme.danger }}>{t('oops')}</p>
+                    <p className={styles.subtitle}>{error}</p>
+                    {offline && (
+                        <button onClick={() => setReloadKey(k => k + 1)} className={styles.googleBtn}>
+                            {t('retry')}
+                        </button>
+                    )}
+                </div>
             </Shell>
         );
     }
 
-    // --- Already responded ---
-    if (respondedPlayerId) {
+    // --- Not in the game's group — send them through the group invite first ---
+    if (notMember) {
+        return (
+            <Shell>
+                <div className={styles.authGate}>
+                    <Users size={40} color={theme.primary} />
+                    <p className={styles.heading}>
+                        {notMember.invite
+                            ? t('notInGroupTitle', { group: notMember.invite.groupName })
+                            : t('notInGroupNoInviteTitle')}
+                    </p>
+                    <p className={styles.subtitle}>
+                        {notMember.invite ? t('notInGroupMsg') : t('askAdminForInvite')}
+                    </p>
+                    {notMember.invite && (
+                        <button onClick={handleJoinGroup} className={styles.googleBtn}>
+                            {t('joinGroupToAnswer')}
+                        </button>
+                    )}
+                </div>
+            </Shell>
+        );
+    }
+
+    // --- Just responded ---
+    if (respondedStatus) {
         const isIn = respondedStatus === 'in';
         const accent = isIn ? theme.success : theme.danger;
         const accentLight = isIn ? theme.successLight : theme.dangerLight;
@@ -153,20 +237,38 @@ function GameInvitePage() {
         );
     }
 
-    // --- Main invite view ---
-    const invitedPlayers = withCurrentPlayerRanks(game.playersInvited, group?.players).filter(mayRespondAs);
+    // --- Main invite view: members answer for themselves; admins also for anyone still pending ---
+    const roster = group.players;
+    const myPlayer = roster.find(p => p.userId === user.uid);
+    const myStatus = getMyInviteStatus({
+        playersIn: game.playersIn || [],
+        playersOut: game.playersOut || [],
+        playersInvited: game.playersInvited || [],
+    }, myPlayer.id);
+    const othersPending = withCurrentPlayerRanks(game.playersInvited, roster)
+        .filter(player => player.id !== myPlayer.id && mayRespondAs(player));
 
     return (
         <Shell>
             <InvitedEyebrow t={t} />
             <GameCardWrap game={game} group={group} t={t} />
 
-            {invitedPlayers.length > 0 ? (
+            <div className={styles.section}>
+                <p className={styles.swipeHint}>{t('swipeHint')}</p>
+                <div className={styles.playerList}>
+                    <SwipePlayer
+                        player={myPlayer}
+                        playerStatus={myStatus === 'in' ? 'IN' : myStatus === 'out' ? 'OUT' : '?'}
+                        onLeft={() => handleResponse(myPlayer, 'out')}
+                        onRight={() => handleResponse(myPlayer, 'in')}
+                    />
+                </div>
+            </div>
+            {othersPending.length > 0 && (
                 <div className={styles.section}>
-                    <p className={styles.sectionTitle}>{t('findYourName')}</p>
-                    <p className={styles.swipeHint}>{t('swipeHint')}</p>
+                    <p className={styles.sectionTitle}>{t('answerForOthers')}</p>
                     <div className={styles.playerList}>
-                        {invitedPlayers.map(player => (
+                        {othersPending.map(player => (
                             <SwipePlayer
                                 key={player.id}
                                 player={player}
@@ -177,8 +279,6 @@ function GameInvitePage() {
                         ))}
                     </div>
                 </div>
-            ) : (
-                <p className={styles.subtitle}>{t('noInviteToAnswer')}</p>
             )}
         </Shell>
     );
@@ -204,7 +304,8 @@ function AuthGate({ t, loginWithGoogle, gameId }) {
     };
 
     const goTo = (path) => {
-        sessionStorage.setItem('returnTo', `/game-invite/${gameId}`);
+        // Keep ?invite= so non-members can still join after signing in.
+        sessionStorage.setItem('returnTo', `/game-invite/${gameId}${window.location.search}`);
         navigate(path);
     };
 
@@ -282,5 +383,27 @@ function GameCardWrap({ game, group, t }) {
         </div>
     );
 }
+
+AuthGate.propTypes = {
+    t: PropTypes.func.isRequired,
+    loginWithGoogle: PropTypes.func.isRequired,
+    gameId: PropTypes.string.isRequired,
+};
+
+Shell.propTypes = {
+    children: PropTypes.node,
+};
+
+InvitedEyebrow.propTypes = {
+    t: PropTypes.func.isRequired,
+};
+
+GameCardWrap.propTypes = {
+    game: PropTypes.object.isRequired,
+    group: PropTypes.shape({
+        name: PropTypes.string,
+    }),
+    t: PropTypes.func.isRequired,
+};
 
 export default GameInvitePage;

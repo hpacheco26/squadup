@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import useGameStore from '../store/gameStore';
 import useGroupStore from '../store/groupStore';
 import useAuthStore from '../store/authStore';
+import useInviteStore from '../store/inviteStore';
 import PlayerModal from '../components/modals/PlayerModal';
 import { Share2, UserPlus, Link as LinkIcon, ClipboardList, MapPin, CalendarDays, CalendarCog, Send } from 'lucide-react';
 import { logEvent } from '../config/firebase';
@@ -23,6 +24,7 @@ const PreGamePage = () => {
     const { game, subscribeToGame, handlePlayerOut, handlePlayerIn, updateGame, loading } = useGameStore();
     const { group, subscribeToGroup } = useGroupStore();
     const { user } = useAuthStore();
+    const { getShareCode } = useInviteStore();
     const { t } = useLanguageStore();
     const roster = group?.id === game?.groupId ? group?.players || [] : [];
     const isGameAdmin = canManageGame(game, group, user?.uid);
@@ -33,6 +35,7 @@ const PreGamePage = () => {
     const playersInvited = withCurrentPlayerRanks(game?.playersInvited, roster);
     const [isGuestModalOpen, setIsGuestModalOpen] = useState(false);
     const [isInviteSheetOpen, setIsInviteSheetOpen] = useState(false);
+    const [shareCode, setShareCode] = useState(null);
     const [ready, setReady] = useState(false);
 
     useEffect(() => {
@@ -64,6 +67,18 @@ const PreGamePage = () => {
             return unsub;
         }
     }, [game?.groupId, subscribeToGroup]);
+
+    // Fetch the invite code up front so the share handlers stay synchronous
+    // (window.open after an await gets popup-blocked on mobile Safari).
+    useEffect(() => {
+        if (!game?.groupId || group?.id !== game.groupId || !user?.uid) return;
+        let cancelled = false;
+        getShareCode(group, user.uid).then(code => { if (!cancelled) setShareCode(code); });
+        return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [game?.groupId, group?.id, group?.inviteCode, user?.uid]);
+
+    const gameInviteLink = `${window.location.origin}/game-invite/${gameId}${shareCode ? `?invite=${shareCode}` : ''}`;
 
     // Sync new group members into the game's invited list
     useEffect(() => {
@@ -131,7 +146,7 @@ const PreGamePage = () => {
         msg += `✅ IN (${(game.playersIn || []).length}): ${inNames || 'none'}\n`;
         msg += `❌ OUT (${(game.playersOut || []).length}): ${outNames || 'none'}\n`;
         msg += `❓ PENDING (${(game.playersInvited || []).length}): ${pendingNames || 'none'}\n`;
-        msg += `\nRespond here: ${window.location.origin}/game-invite/${gameId}`;
+        msg += `\nRespond here: ${gameInviteLink}`;
         return msg;
     };
 
@@ -142,9 +157,8 @@ const PreGamePage = () => {
     };
 
     const handleCopyInviteLink = () => {
-        const link = `${window.location.origin}/game-invite/${gameId}`;
         logEvent('invite_shared', { gameId, method: 'copy_link' });
-        navigator.clipboard.writeText(link);
+        navigator.clipboard.writeText(gameInviteLink);
     };
 
     if (!gameId) {

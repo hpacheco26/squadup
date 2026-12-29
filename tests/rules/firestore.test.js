@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { deleteDoc, doc, getDoc, runTransaction, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
+import {
+    collection, deleteDoc, doc, getDoc, getDocs, query, runTransaction, setDoc, updateDoc, where, writeBatch,
+} from 'firebase/firestore';
 import { asAdmin, asAnon, asUser, getTestEnv } from './helpers.js';
 
 let env;
@@ -209,12 +211,38 @@ describe('groups/* — self-join via invite link (non-admin)', () => {
     });
 });
 
-describe('games/* — any auth user can update; only group admin can delete', () => {
+describe('groups/* — reads', () => {
+    beforeEach(async () => {
+        await asAdmin(env, async (admin) => {
+            await setDoc(doc(admin, 'groups/g1'), {
+                name: 'Squad', adminId: 'admin-uid', players: [], memberUserIds: ['member-uid'],
+            });
+        });
+    });
+
+    it('lets anyone signed in open a single group (join page preview)', async () => {
+        const db = asUser(env, 'outsider-uid');
+        await assertSucceeds(getDoc(doc(db, 'groups/g1')));
+    });
+
+    it('lets a member query their own groups', async () => {
+        const db = asUser(env, 'member-uid');
+        await assertSucceeds(getDocs(query(collection(db, 'groups'), where('memberUserIds', 'array-contains', 'member-uid'))));
+    });
+
+    it('denies listing every group', async () => {
+        const db = asUser(env, 'member-uid');
+        await assertFails(getDocs(collection(db, 'groups')));
+    });
+});
+
+describe('games/* — members only; only group admin can delete', () => {
     beforeEach(async () => {
         await asAdmin(env, async (admin) => {
             await setDoc(doc(admin, 'config/allowedCreators'), { uids: ['admin-uid'] });
             await setDoc(doc(admin, 'groups/g1'), {
                 name: 'Squad', adminId: 'admin-uid', adminIds: ['admin-uid'], players: [],
+                memberUserIds: ['player-uid'],
             });
             await setDoc(doc(admin, 'games/game1'), {
                 groupId: 'g1', adminId: 'admin-uid', status: 'open', playersIn: [],
@@ -222,9 +250,40 @@ describe('games/* — any auth user can update; only group admin can delete', ()
         });
     });
 
-    it('allows any authenticated user to update a game (RSVP)', async () => {
+    it('allows a member to update a game (RSVP)', async () => {
         const db = asUser(env, 'player-uid');
         await assertSucceeds(updateDoc(doc(db, 'games/game1'), { playersIn: [] }));
+    });
+
+    it('denies an outsider from updating a game', async () => {
+        const db = asUser(env, 'outsider-uid');
+        await assertFails(updateDoc(doc(db, 'games/game1'), { playersIn: [] }));
+    });
+
+    it('denies a member from moving a game to another group', async () => {
+        const db = asUser(env, 'player-uid');
+        await assertFails(updateDoc(doc(db, 'games/game1'), { groupId: 'g2' }));
+    });
+
+    it('lets a member read a game, but not an outsider', async () => {
+        await assertSucceeds(getDoc(doc(asUser(env, 'player-uid'), 'games/game1')));
+        await assertFails(getDoc(doc(asUser(env, 'outsider-uid'), 'games/game1')));
+    });
+
+    it('lets a member query their group\'s games, but not an outsider', async () => {
+        const q = (db) => query(collection(db, 'games'), where('groupId', '==', 'g1'));
+        await assertSucceeds(getDocs(q(asUser(env, 'player-uid'))));
+        await assertFails(getDocs(q(asUser(env, 'outsider-uid'))));
+    });
+
+    it('returns "not found" (not denied) for a deleted game', async () => {
+        const db = asUser(env, 'outsider-uid');
+        await assertSucceeds(getDoc(doc(db, 'games/gone')));
+    });
+
+    it('lets a member create a game in their group, but not an outsider', async () => {
+        await assertSucceeds(setDoc(doc(asUser(env, 'player-uid'), 'games/new1'), { groupId: 'g1' }));
+        await assertFails(setDoc(doc(asUser(env, 'outsider-uid'), 'games/new2'), { groupId: 'g1' }));
     });
 
     it('denies unauthenticated users from updating', async () => {
@@ -243,7 +302,7 @@ describe('games/* — any auth user can update; only group admin can delete', ()
     });
 });
 
-describe('groups/{g}/seasons/* — authenticated read, atomic admin rollover, immutable', () => {
+describe('groups/{g}/seasons/* — member read, atomic admin rollover, immutable', () => {
     const archive = {
         number: 1, gamesPlayed: 48, gamesPerSeason: 48,
         endReason: 'manual', endedAt: new Date('2026-01-01T00:00:00Z'), standings: [],
@@ -253,6 +312,7 @@ describe('groups/{g}/seasons/* — authenticated read, atomic admin rollover, im
         await asAdmin(env, async (admin) => {
             await setDoc(doc(admin, 'groups/g1'), {
                 name: 'Squad', adminId: 'admin-uid', adminIds: ['admin-uid'], players: [],
+                memberUserIds: ['player-uid'],
                 seasonNumber: 1, seasonGamesPlayed: 48, gamesPerSeason: 48,
             });
             await setDoc(doc(admin, 'groups/g1/seasons/season-0'), {
@@ -261,9 +321,14 @@ describe('groups/{g}/seasons/* — authenticated read, atomic admin rollover, im
         });
     });
 
-    it('allows any authenticated user to read a season archive', async () => {
+    it('allows a member to read a season archive', async () => {
         const db = asUser(env, 'player-uid');
         await assertSucceeds(getDoc(doc(db, 'groups/g1/seasons/season-0')));
+    });
+
+    it('denies an outsider from reading a season archive', async () => {
+        const db = asUser(env, 'outsider-uid');
+        await assertFails(getDoc(doc(db, 'groups/g1/seasons/season-0')));
     });
 
     it('denies unauthenticated read', async () => {
@@ -341,7 +406,7 @@ describe('groups/{g}/seasons/* — authenticated read, atomic admin rollover, im
     });
 });
 
-describe('groups/{g}/completedGames/* — authenticated read, admin create, immutable', () => {
+describe('groups/{g}/completedGames/* — member read, admin create, immutable', () => {
     const receipt = {
         groupId: 'g1', gameId: 'game1', completedBy: 'admin-uid',
         seasonNumber: 1, team1Goals: 2, team2Goals: 0,
@@ -377,9 +442,14 @@ describe('groups/{g}/completedGames/* — authenticated read, admin create, immu
         });
     }
 
-    it.each(['member-uid', 'unrelated-uid'])('allows authenticated receipt read for %s', async (uid) => {
+    it.each(['member-uid', 'admin-uid'])('allows receipt read for %s', async (uid) => {
         const db = asUser(env, uid);
         await assertSucceeds(getDoc(doc(db, 'groups/g1/completedGames/previous-game')));
+    });
+
+    it('denies receipt read for an outsider', async () => {
+        const db = asUser(env, 'unrelated-uid');
+        await assertFails(getDoc(doc(db, 'groups/g1/completedGames/previous-game')));
     });
 
     it('denies unauthenticated receipt read', async () => {
@@ -506,6 +576,11 @@ describe('groups/{g}/skippedGames/* — admin skips one fixture atomically, immu
         await assertFails(skipGame(db, { ...receipt, skippedBy: 'member-uid' }));
     });
 
+    it('allows receipt read for a member but not an outsider', async () => {
+        await assertSucceeds(getDoc(doc(asUser(env, 'member-uid'), 'groups/g1/skippedGames/previous-game')));
+        await assertFails(getDoc(doc(asUser(env, 'outsider-uid'), 'groups/g1/skippedGames/previous-game')));
+    });
+
     it('denies unauthenticated receipt read', async () => {
         await assertFails(getDoc(doc(asAnon(env), 'groups/g1/skippedGames/previous-game')));
     });
@@ -542,14 +617,56 @@ describe('groups/{g}/skippedGames/* — admin skips one fixture atomically, immu
     });
 });
 
-describe('notifications/* — read/update scoped to recipientIds, no delete', () => {
+describe('notifications/* — members notify their own group; read/update scoped to recipients', () => {
+    const notif = (override = {}) => ({
+        type: 'player_in', groupId: 'g1', gameId: 'game1', senderName: 'Sam',
+        senderId: 'uid-sender', recipientIds: ['uid-recipient'], data: {}, createdAt: new Date(),
+        ...override,
+    });
+
     beforeEach(async () => {
         await asAdmin(env, async (db) => {
+            await setDoc(doc(db, 'groups/g1'), {
+                name: 'Squad', adminId: 'admin-uid', players: [],
+                memberUserIds: ['uid-sender', 'uid-recipient'],
+            });
             await setDoc(doc(db, 'notifications/n1'), {
                 type: 'gameInvite', recipientIds: ['uid-recipient'], senderId: 'uid-sender',
                 createdAt: new Date(),
             });
         });
+    });
+
+    it('allows a member to notify other members of their group', async () => {
+        const db = asUser(env, 'uid-sender');
+        await assertSucceeds(setDoc(doc(db, 'notifications/new'), notif()));
+    });
+
+    it('denies a spoofed senderId', async () => {
+        const db = asUser(env, 'uid-sender');
+        await assertFails(setDoc(doc(db, 'notifications/new'), notif({ senderId: 'uid-recipient' })));
+    });
+
+    it('denies notifying someone outside the group', async () => {
+        const db = asUser(env, 'uid-sender');
+        await assertFails(setDoc(doc(db, 'notifications/new'), notif({ recipientIds: ['uid-recipient', 'stranger'] })));
+    });
+
+    it('denies an outsider from notifying the group', async () => {
+        const db = asUser(env, 'outsider-uid');
+        await assertFails(setDoc(doc(db, 'notifications/new'), notif({ senderId: 'outsider-uid' })));
+    });
+
+    it('denies an unknown notification type', async () => {
+        const db = asUser(env, 'uid-sender');
+        await assertFails(setDoc(doc(db, 'notifications/new'), notif({ type: 'free_money' })));
+    });
+
+    it('lets a recipient mark it read, and nothing else', async () => {
+        const db = asUser(env, 'uid-recipient');
+        await assertSucceeds(updateDoc(doc(db, 'notifications/n1'), { 'readBy.uid-recipient': true }));
+        await assertFails(updateDoc(doc(db, 'notifications/n1'), { 'readBy.uid-sender': true }));
+        await assertFails(updateDoc(doc(db, 'notifications/n1'), { recipientIds: ['uid-recipient', 'x'] }));
     });
 
     it('allows recipient to read their notification', async () => {
@@ -588,12 +705,13 @@ describe('fcmTokens/{userId} — strictly user-scoped', () => {
     });
 });
 
-describe('gameDebts/* — any member updates; admin or treasury can delete', () => {
+describe('gameDebts/* — members update; admin or treasury create and delete', () => {
     beforeEach(async () => {
         await asAdmin(env, async (admin) => {
             await setDoc(doc(admin, 'groups/g1'), {
                 name: 'Squad', adminId: 'admin-uid', adminIds: ['admin-uid'],
                 treasuryUserId: 'treasury-uid', players: [],
+                memberUserIds: ['member-uid', 'treasury-uid'],
             });
             await setDoc(doc(admin, 'gameDebts/d1'), {
                 groupId: 'g1', debts: { p1: { amount: 5, paid: false } },
@@ -601,9 +719,27 @@ describe('gameDebts/* — any member updates; admin or treasury can delete', () 
         });
     });
 
-    it('allows any authenticated user to update (mark paid)', async () => {
+    it('allows a member to update (mark paid)', async () => {
         const db = asUser(env, 'member-uid');
         await assertSucceeds(updateDoc(doc(db, 'gameDebts/d1'), { 'debts.p1.paid': true }));
+    });
+
+    it('denies an outsider from reading or updating debts', async () => {
+        const db = asUser(env, 'outsider-uid');
+        await assertFails(getDoc(doc(db, 'gameDebts/d1')));
+        await assertFails(updateDoc(doc(db, 'gameDebts/d1'), { 'debts.p1.paid': true }));
+    });
+
+    it('lets a member query their group\'s debts', async () => {
+        const db = asUser(env, 'member-uid');
+        await assertSucceeds(getDocs(query(collection(db, 'gameDebts'), where('groupId', '==', 'g1'))));
+    });
+
+    it('allows admin and treasury to create debts, but not a member', async () => {
+        const debt = { groupId: 'g1', debts: {} };
+        await assertSucceeds(setDoc(doc(asUser(env, 'admin-uid'), 'gameDebts/a'), debt));
+        await assertSucceeds(setDoc(doc(asUser(env, 'treasury-uid'), 'gameDebts/t'), debt));
+        await assertFails(setDoc(doc(asUser(env, 'member-uid'), 'gameDebts/m'), debt));
     });
 
     it('allows the group admin to delete', async () => {
@@ -619,5 +755,53 @@ describe('gameDebts/* — any member updates; admin or treasury can delete', () 
     it('denies a non-admin, non-treasury member from deleting', async () => {
         const db = asUser(env, 'member-uid');
         await assertFails(deleteDoc(doc(db, 'gameDebts/d1')));
+    });
+});
+
+describe('invites/* — open by code; members create; creator or admin deactivates', () => {
+    const invite = (override = {}) => ({
+        code: 'NEW', groupId: 'g1', groupName: 'Squad', createdBy: 'member-uid',
+        createdAt: '2026-10-28T00:00:00Z', active: true, ...override,
+    });
+
+    beforeEach(async () => {
+        await asAdmin(env, async (admin) => {
+            await setDoc(doc(admin, 'groups/g1'), {
+                name: 'Squad', adminId: 'admin-uid', players: [], memberUserIds: ['member-uid', 'other-uid'],
+            });
+            await setDoc(doc(admin, 'invites/ABC'), invite({ code: 'ABC' }));
+        });
+    });
+
+    it('lets anyone signed in open an invite by its code', async () => {
+        const db = asUser(env, 'outsider-uid');
+        await assertSucceeds(getDoc(doc(db, 'invites/ABC')));
+    });
+
+    it('lets a member list their group\'s invites, but not an outsider', async () => {
+        const q = (db) => query(collection(db, 'invites'), where('groupId', '==', 'g1'));
+        await assertSucceeds(getDocs(q(asUser(env, 'member-uid'))));
+        await assertFails(getDocs(q(asUser(env, 'outsider-uid'))));
+    });
+
+    it('lets a member create an invite as themselves', async () => {
+        const db = asUser(env, 'member-uid');
+        await assertSucceeds(setDoc(doc(db, 'invites/NEW'), invite()));
+    });
+
+    it('denies an outsider or a spoofed createdBy', async () => {
+        await assertFails(setDoc(doc(asUser(env, 'outsider-uid'), 'invites/NEW'), invite({ createdBy: 'outsider-uid' })));
+        await assertFails(setDoc(doc(asUser(env, 'member-uid'), 'invites/NEW'), invite({ createdBy: 'admin-uid' })));
+    });
+
+    it('lets the creator or an admin deactivate, but not another member', async () => {
+        await assertFails(updateDoc(doc(asUser(env, 'other-uid'), 'invites/ABC'), { active: false }));
+        await assertSucceeds(updateDoc(doc(asUser(env, 'member-uid'), 'invites/ABC'), { active: false }));
+        await assertSucceeds(updateDoc(doc(asUser(env, 'admin-uid'), 'invites/ABC'), { active: true }));
+    });
+
+    it('denies changing anything but active', async () => {
+        const db = asUser(env, 'member-uid');
+        await assertFails(updateDoc(doc(db, 'invites/ABC'), { groupId: 'g2' }));
     });
 });

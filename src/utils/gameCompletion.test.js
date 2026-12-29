@@ -51,6 +51,18 @@ describe('game completion', () => {
         expect(() => buildGameCompletion(makeGroup(), makeGame(), { team1Goals: -1, team2Goals: 0 })).toThrow('INVALID_GAME_SCORE');
         expect(() => buildGameCompletion(makeGroup(), { ...makeGame(), team2: [{ id: 'a' }] }, { team1Goals: 1, team2Goals: 0 })).toThrow('INVALID_GAME_TEAMS');
     });
+    it('explains which lineup rule failed', () => {
+        const reasonFor = game => {
+            try { buildGameCompletion(makeGroup(), game, { team1Goals: 1, team2Goals: 0 }); } catch (e) { return e.reason; }
+            return null;
+        };
+        expect(reasonFor({ ...makeGame(), team2: [] })).toEqual({ type: 'emptyTeam', teams: ['team2'] });
+        expect(reasonFor({ ...makeGame(), team1: [{ firstName: 'X' }] })).toEqual({ type: 'missingId' });
+        expect(reasonFor({ ...makeGame(), team2: [{ id: 'b' }, { id: 'a', firstName: 'Al' }] }))
+            .toEqual({ type: 'duplicate', players: [{ id: 'a', firstName: 'Al' }] });
+        expect(reasonFor({ ...makeGame(), team1: [{ id: 'a' }, { id: 'a' }] }))
+            .toEqual({ type: 'duplicate', players: [{ id: 'a', firstName: '' }] });
+    });
     it('does not create a recurring fixture when disabled', () => {
         expect(buildNextGame(makeGroup(), { ...makeGame(), recurrence: 'none' })).toBeNull();
     });

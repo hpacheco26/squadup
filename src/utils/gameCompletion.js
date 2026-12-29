@@ -7,9 +7,12 @@ export function buildGameCompletion(group, game, score, now = Date.now()) {
     }
     const team1 = game.team1 || [];
     const team2 = game.team2 || [];
-    const ids = [...team1, ...team2].map(p => p.id);
-    if (!team1.length || !team2.length || ids.some(id => !id) || new Set(ids).size !== ids.length) {
-        throw new Error('INVALID_GAME_TEAMS');
+    const reason = invalidTeamsReason(team1, team2);
+    if (reason) {
+        const error = new Error('INVALID_GAME_TEAMS');
+        error.code = 'INVALID_GAME_TEAMS';
+        error.reason = reason;
+        throw error;
     }
     const defaults = withSeasonDefaults(group);
     const players = (group.players || []).map(player => {
@@ -42,6 +45,23 @@ export function buildGameCompletion(group, game, score, now = Date.now()) {
         savings: buildSavingsEntry(group, game),
         nextGame: buildNextGame({ ...group, players: groupFields.players }, game),
     };
+}
+
+/**
+ * Why a lineup can't be completed, or null when it can. Duplicates are
+ * rejected rather than deduped: an id on both teams has no knowable side.
+ */
+export function invalidTeamsReason(team1, team2) {
+    if (!team1.length || !team2.length) {
+        return { type: 'emptyTeam', teams: [!team1.length && 'team1', !team2.length && 'team2'].filter(Boolean) };
+    }
+    if ([...team1, ...team2].some(p => !p?.id)) return { type: 'missingId' };
+    const seen = new Set();
+    const duplicates = [...team1, ...team2].filter(p => seen.has(p.id) || !seen.add(p.id));
+    if (duplicates.length) {
+        return { type: 'duplicate', players: duplicates.map(p => ({ id: p.id, firstName: p.firstName || '' })) };
+    }
+    return null;
 }
 
 export function buildGameDebt(group, game, now = Date.now()) {
