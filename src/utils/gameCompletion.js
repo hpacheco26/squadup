@@ -135,3 +135,10 @@ export function buildGameSkip(group, game) {
     const payments = Object.fromEntries(Object.entries(game.payments || {}).filter(([, paid]) => paid));
     return { nextGame: { ...nextGame, payments } };
 }
+
+/** True when the game's day has arrived (or passed) and its result is still open. */
+export function isGameDue(game, now = new Date()) {
+    if (!game?.date) return false;
+    const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
+    return game.date <= today;
+}

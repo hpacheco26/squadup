@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildGameCompletion, buildGameSkip, buildNextGame, nextRecurringDate } from './gameCompletion';
+import { buildGameCompletion, buildGameSkip, buildNextGame, isGameDue, nextRecurringDate } from './gameCompletion';
 
 const makeGroup = () => ({
     id: 'g1', adminId: 'admin', seasonNumber: 0, seasonGamesPlayed: 0, gamesPerSeason: 5,
@@ -146,4 +146,12 @@ describe('skipping one fixture of a recurring series', () => {
         expect(nextRecurringDate({ date: '2026-12-31', recurrence: 'weekly' })).toBe('2027-01-07');
         expect(nextRecurringDate({ date: '2026-12-31', recurrence: 'none' })).toBeNull();
     });
+});
+
+describe('isGameDue', () => {
+    const now = new Date(2026, 9, 16, 0, 5);
+    it.each([
+        ['2026-10-15', true], ['2026-10-16', true], ['2026-10-17', false], [null, false],
+    ])('date %s → %s', (date, due) => expect(isGameDue({ date }, now)).toBe(due));
+    it('handles a missing game', () => expect(isGameDue(null, now)).toBe(false));
 });
