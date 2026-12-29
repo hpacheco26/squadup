@@ -13,7 +13,7 @@ const PaymentsPage = () => {
     const { group, subscribeToGroup } = useGroupStore();
     const { user } = useAuthStore();
     const { t } = useLanguageStore();
-    const [iPaidSent, setIPaidSent] = useState(false);
+    const [isPaying, setIsPaying] = useState(false);
     const [gameDebts, setGameDebts] = useState([]);
 
     useEffect(() => {
@@ -120,8 +120,13 @@ const PaymentsPage = () => {
 
     const handleIPaid = async () => {
         if (!myGroupPlayer || myDebt <= 0) return;
-        await handleClearAllForPlayer(myGroupPlayer.id);
-        setIPaidSent(true);
+        // Only while saving: the button must work again for the next debt or group.
+        setIsPaying(true);
+        try {
+            await handleClearAllForPlayer(myGroupPlayer.id);
+        } finally {
+            setIsPaying(false);
+        }
     };
 
     return (
@@ -244,19 +249,19 @@ const PaymentsPage = () => {
                             {!isTreasury && !isAdmin && myDebt > 0 && (
                                 <button
                                     onClick={handleIPaid}
-                                    disabled={iPaidSent}
+                                    disabled={isPaying}
                                     style={{
                                         flex: 1,
                                         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
                                         padding: '12px', borderRadius: '10px', border: 'none',
-                                        background: iPaidSent ? '#e0f5ee' : '#2a9d6e',
-                                        color: iPaidSent ? '#2a9d6e' : '#fff',
+                                        background: isPaying ? '#e0f5ee' : '#2a9d6e',
+                                        color: isPaying ? '#2a9d6e' : '#fff',
                                         fontSize: '0.85rem', fontWeight: '700',
-                                        cursor: iPaidSent ? 'default' : 'pointer',
-                                        opacity: iPaidSent ? 0.8 : 1,
+                                        cursor: isPaying ? 'default' : 'pointer',
+                                        opacity: isPaying ? 0.8 : 1,
                                     }}
                                 >
-                                    {iPaidSent ? <><Check size={15} /> {t('paid')}</> : <><Check size={15} /> {t('paid')}</>}
+                                    <Check size={15} /> {t('paid')}
                                 </button>
                             )}
                         </div>
