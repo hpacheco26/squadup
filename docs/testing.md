@@ -26,6 +26,16 @@ npm run test:functions     # Cloud Functions
 
 Rules tests ([tests/rules](../tests/rules)) use `@firebase/rules-unit-testing`. Requires the Firebase CLI and Java (for the emulator).
 
+### Try the app against a local database
+
+```pwsh
+npm run emulators          # terminal 1: local auth + Firestore, UI on http://localhost:4000
+npm run emulators:seed     # terminal 2: wipe and re-create the test users and groups
+npm run dev:local          # app on http://localhost:5173, log in with admin@test.local / password123
+```
+
+This uses the `demo-squadup` project, which has no real backend, so it cannot reach production.
+
 ## 3. End-to-end — Playwright
 
 ```pwsh

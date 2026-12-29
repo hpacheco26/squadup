@@ -5,6 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:local": "vite --mode emulator",
+    "emulators": "firebase emulators:start --project demo-squadup --only auth,firestore",
+    "emulators:seed": "node scripts/seed-emulator.mjs",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",

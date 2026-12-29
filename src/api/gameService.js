@@ -5,6 +5,11 @@ import { seasonDocId } from '../utils/seasons';
 
 const gamesRef = collection(db, 'games');
 
+// `liveGameId` is no longer used, but installed app versions that predate its
+// removal still set and check it. Clear it whenever a game goes away so a
+// leftover value cannot block them.
+const clearLegacyLiveGame = { liveGameId: null };
+
 const GameService = {
     getGames: async () => {
         const snapshot = await getDocs(gamesRef);
@@ -69,25 +74,12 @@ const GameService = {
             if (group.exists()) {
                 const fields = {};
                 if (group.data().activeGameId === id) fields.activeGameId = null;
-                if (group.data().liveGameId === id) fields.liveGameId = null;
+                if (group.data().liveGameId === id) Object.assign(fields, clearLegacyLiveGame);
                 if (Object.keys(fields).length) transaction.update(groupRef, fields);
             }
             transaction.delete(gameRef);
         });
     },
-
-    startGame: async (id, uid) => runTransaction(db, async transaction => {
-        const gameRef = doc(db, 'games', id);
-        const game = await transaction.get(gameRef);
-        if (!game.exists()) throw new Error('GAME_NOT_FOUND');
-        const groupRef = doc(db, 'groups', game.data().groupId);
-        const snap = await transaction.get(groupRef);
-        if (!snap.exists()) throw new Error('GROUP_NOT_FOUND');
-        const group = snap.data();
-        if (!uid || !(group.adminId === uid || group.adminIds?.includes(uid))) throw new Error('ADMIN_REQUIRED');
-        if (group.liveGameId && group.liveGameId !== id) throw new Error('GAME_IN_PROGRESS');
-        transaction.update(groupRef, { liveGameId: id, activeGameId: id });
-    }),
 
     completeGame: async (groupId, gameId, score, uid) => {
         const groupRef = doc(db, 'groups', groupId);
@@ -103,7 +95,6 @@ const GameService = {
             if (!uid || !(group.adminId === uid || group.adminIds?.includes(uid))) throw new Error('ADMIN_REQUIRED');
             if (receipt.exists()) return { ...receipt.data(), alreadyCompleted: true };
             if (!gameSnap.exists() || gameSnap.data().groupId !== groupId) throw new Error('GAME_NOT_FOUND');
-            if (group.liveGameId && group.liveGameId !== gameId) throw new Error('GAME_IN_PROGRESS');
             const completion = buildGameCompletion(group, { ...gameSnap.data(), id: gameId }, score);
             const archiveRef = completion.archive
                 ? doc(db, 'groups', groupId, 'seasons', seasonDocId(completion.archive.number)) : null;
@@ -118,7 +109,7 @@ const GameService = {
             if (completion.debt) transaction.set(doc(db, 'gameDebts', gameId), completion.debt);
             if (completion.nextGame) transaction.set(nextGameRef, completion.nextGame);
             transaction.update(groupRef, {
-                ...completion.groupFields, liveGameId: null,
+                ...completion.groupFields, ...clearLegacyLiveGame,
                 activeGameId: completion.nextGame ? nextGameRef.id : null,
                 ...(completion.savings ? { savingsBalance: completion.savings.balanceAfter } : {}),
             });
@@ -159,14 +150,13 @@ const GameService = {
             if (!uid || !(group.adminId === uid || group.adminIds?.includes(uid))) throw new Error('ADMIN_REQUIRED');
             if (receipt.exists()) return { ...receipt.data(), alreadySkipped: true };
             if (!gameSnap.exists() || gameSnap.data().groupId !== groupId) throw new Error('GAME_NOT_FOUND');
-            if (group.liveGameId === gameId) throw new Error('GAME_IN_PROGRESS');
             const { nextGame } = buildGameSkip(group, { ...gameSnap.data(), id: gameId });
             const result = {
                 groupId, gameId, date: gameSnap.data().date || null,
                 skippedAt: Date.now(), skippedBy: uid, nextGameId: nextGameRef.id,
             };
             transaction.set(nextGameRef, nextGame);
-            transaction.update(groupRef, { activeGameId: nextGameRef.id });
+            transaction.update(groupRef, { activeGameId: nextGameRef.id, ...clearLegacyLiveGame });
             transaction.set(receiptRef, result);
             transaction.delete(gameRef);
             return { ...result, nextGame: { id: nextGameRef.id, ...nextGame } };

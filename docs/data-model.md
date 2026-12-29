@@ -25,7 +25,7 @@ Top-level collections used by SquadUp. All writes go through services in [src/ap
 - `seasonGamesPlayed: number` — completed games so far this season
 - `seasonStartedAt: number` — ms timestamp the current season started
 - `activeGameId: string | null` — serializes creation of a group's next fixture
-- `liveGameId: string | null` — set when an admin opens the match screen; blocks manual season ending until completion/cancellation
+- `liveGameId: string | null` — **deprecated**, ignored by the app. Only cleared when a game goes away, for installed versions that still read it
 
 #### `groups/{groupId}/seasons/{seasonId}`
 Read-only archive of a finished season (`seasonId = season-{number}`):
@@ -52,7 +52,7 @@ Planned fixtures keep their attendance and teams unchanged across manual season 
 - `groupId: string`
 - `date: string` (ISO) | `time: string`
 - `location: string`
-- `status: 'open' | 'confirmed'` — live participation is tracked by the group's `liveGameId`; completed games are deleted atomically with their receipt
+- `status: 'open' | 'confirmed'` — completed games are deleted atomically with their receipt
 - `playersInvited: Player[]`
 - `playersIn: Player[]`
 - `playersOut: Player[]`

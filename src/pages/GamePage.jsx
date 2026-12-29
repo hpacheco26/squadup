@@ -18,7 +18,6 @@ const GamePage = () => {
     const navigate = useNavigate();
     const {
         game, subscribeToGame, loading,
-        startGame,
         resetGameSession, initGameSession,
         team1Goals, setTeam1Goals,
         team2Goals, setTeam2Goals,
@@ -34,23 +33,11 @@ const GamePage = () => {
     const [ready, setReady] = useState(false);
     const [isEnding, setIsEnding] = useState(false);
     const [saveError, setSaveError] = useState(null);
-    const [gameStarted, setGameStarted] = useState(false);
-    const [startAttempt, setStartAttempt] = useState(0);
     const intervalRef = useRef(null);
     const endingRef = useRef(false);
-    const isAdmin = group?.adminId === uid || group?.adminIds?.includes(uid);
-
-    useEffect(() => {
-        let cancelled = false;
-        setGameStarted(false);
-        if (!game?.id || group?.id !== game.groupId || !isAdmin) return;
-        startGame(game.id).then(() => {
-            if (!cancelled) { setGameStarted(true); setSaveError(null); }
-        }).catch(() => {
-            if (!cancelled) setSaveError('gameStartFailed');
-        });
-        return () => { cancelled = true; };
-    }, [game?.id, game?.groupId, group?.id, isAdmin, startGame, startAttempt]);
+    // A group left over from another page must not decide who may end this game
+    const isAdmin = !!uid && !!group && group.id === game?.groupId
+        && (group.adminId === uid || !!group.adminIds?.includes(uid));
 
     useEffect(() => {
         setReady(false);
@@ -174,7 +161,7 @@ const GamePage = () => {
     };
 
     const handleEndGame = async () => {
-        if (endingRef.current || !gameStarted || !isAdmin) return;
+        if (endingRef.current || !isAdmin) return;
         endingRef.current = true;
         setIsEnding(true);
         setSaveError(null);
@@ -226,9 +213,6 @@ const GamePage = () => {
                 {saveError && (
                     <div role="alert" style={styles.error}>
                         {t(saveError)}
-                        {saveError === 'gameStartFailed' && (
-                            <button className="btn-primary" onClick={() => setStartAttempt(n => n + 1)}>{t('retry')}</button>
-                        )}
                     </div>
                 )}
                 {/* Sub Timer */}
@@ -302,7 +286,7 @@ const GamePage = () => {
                         <Share2 size={20} />
                     </button>
                     <button
-                        disabled={isEnding || !gameStarted || !isAdmin}
+                        disabled={isEnding || !isAdmin}
                         onClick={handleEndGame}
                         style={{
                             padding: '14px 24px',

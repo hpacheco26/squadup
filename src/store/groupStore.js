@@ -376,7 +376,7 @@ const useGroupStore = create(
                     return { ok: true, seasonNumber: rolledGroup.seasonNumber };
                 } catch (error) {
                     console.error('Failed to end season:', error);
-                    return { ok: false, reason: error.message === 'GAME_IN_PROGRESS' ? 'game-in-progress' : 'error' };
+                    return { ok: false, reason: 'error' };
                 }
             },
 

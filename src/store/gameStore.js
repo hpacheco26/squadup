@@ -64,16 +64,6 @@ const useGameStore = create((set) => ({
         });
     },
 
-    startGame: async (gameId) => {
-        try {
-            await GameService.startGame(gameId, useAuthStore.getState().user?.uid);
-        } catch (error) {
-            console.error('[gameStore] Failed to start game:', error);
-            set({ error: error.message });
-            throw error;
-        }
-    },
-
     // 🔴 Real-time subscriptions
 
     subscribeToGame: (gameId) => {

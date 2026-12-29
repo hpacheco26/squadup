@@ -94,10 +94,8 @@ describe('season completion transactions', () => {
         expect((await getDoc(doc(testDb, 'games/game1'))).data()).toEqual(before);
     });
 
-    it('blocks manual ending after the game has started, and cancellation unlocks it', async () => {
-        await GameService.startGame('game1', 'admin-uid');
-        await expect(SeasonService.endSeason('g1', 'admin-uid', 0)).rejects.toThrow('GAME_IN_PROGRESS');
-        await GameService.deleteGame('game1');
+    it('ignores a leftover live flag when ending the season', async () => {
+        await updateDoc(doc(testDb, 'groups/g1'), { liveGameId: 'game1' });
         await expect(SeasonService.endSeason('g1', 'admin-uid', 0)).resolves.toMatchObject({ seasonNumber: 1 });
     });
 
@@ -133,5 +131,74 @@ describe('season completion transactions', () => {
         const results = await Promise.allSettled([GameService.createGame(game), GameService.createGame(game)]);
         expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
         expect((await getDocs(collection(testDb, 'games'))).size).toBe(1);
+    });
+});
+
+describe('cancelling games', () => {
+    const groupDoc = async () => (await getDoc(doc(testDb, 'groups/g1'))).data();
+    const exists = async path => (await getDoc(doc(testDb, path))).exists();
+
+    it.each([
+        ['no live flag', {}],
+        ['this game flagged live', { liveGameId: 'game1' }],
+        ['another game flagged live', { liveGameId: 'gone' }],
+    ])('skips one weekly fixture with %s', async (_, fields) => {
+        await updateDoc(doc(testDb, 'groups/g1'), fields);
+        const before = await groupDoc();
+        const result = await GameService.skipGame('g1', 'game1', 'admin-uid');
+        expect(await groupDoc()).toEqual({ ...before, activeGameId: result.nextGameId, liveGameId: null });
+        expect(await exists('games/game1')).toBe(false);
+        expect((await getDoc(doc(testDb, 'games', result.nextGameId))).data()).toMatchObject({ date: '2026-10-23', recurrence: 'weekly' });
+        expect((await getDocs(collection(testDb, 'gameDebts'))).empty).toBe(true);
+    });
+
+    it('skips a monthly fixture, and the next one can be skipped too', async () => {
+        await updateDoc(doc(testDb, 'games/game1'), { recurrence: 'monthly' });
+        const first = await GameService.skipGame('g1', 'game1', 'admin-uid');
+        const second = await GameService.skipGame('g1', first.nextGameId, 'admin-uid');
+        expect(second.nextGame.date).toBe('2026-12-16');
+        expect((await getDocs(collection(testDb, 'games'))).size).toBe(1);
+    });
+
+    it('opens a single next fixture when two admins skip at once', async () => {
+        await Promise.allSettled([1, 2].map(() => GameService.skipGame('g1', 'game1', 'admin-uid')));
+        expect((await getDocs(collection(testDb, 'games'))).size).toBe(1);
+        expect(await GameService.skipGame('g1', 'game1', 'admin-uid')).toMatchObject({ alreadySkipped: true });
+    });
+
+    it('applies only one of a simultaneous finish and skip', async () => {
+        const results = await Promise.allSettled([
+            GameService.completeGame('g1', 'game1', { team1Goals: 1, team2Goals: 0 }, 'admin-uid'),
+            GameService.skipGame('g1', 'game1', 'admin-uid'),
+        ]);
+        expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
+        expect((await getDocs(collection(testDb, 'games'))).size).toBe(1);
+        expect(await exists('groups/g1/completedGames/game1')).not.toBe(await exists('groups/g1/skippedGames/game1'));
+    });
+
+    it('cannot finish a game that was cancelled meanwhile', async () => {
+        await GameService.skipGame('g1', 'game1', 'admin-uid');
+        await expect(GameService.completeGame('g1', 'game1', { team1Goals: 1, team2Goals: 0 }, 'admin-uid')).rejects.toThrow('GAME_NOT_FOUND');
+        expect((await groupDoc()).seasonGamesPlayed).toBe(4);
+    });
+
+    it('refuses to skip a one-off game, or for a non-admin', async () => {
+        await expect(GameService.skipGame('g1', 'game1', 'member-uid')).rejects.toThrow('ADMIN_REQUIRED');
+        await updateDoc(doc(testDb, 'games/game1'), { recurrence: 'none' });
+        await expect(GameService.skipGame('g1', 'game1', 'admin-uid')).rejects.toThrow('GAME_NOT_RECURRING');
+        expect(await exists('games/game1')).toBe(true);
+    });
+
+    it('ends the series and clears a leftover live flag', async () => {
+        await updateDoc(doc(testDb, 'groups/g1'), { liveGameId: 'game1', activeGameId: 'game1' });
+        await GameService.deleteGame('game1');
+        expect(await groupDoc()).toMatchObject({ liveGameId: null, activeGameId: null });
+        expect((await getDocs(collection(testDb, 'games'))).empty).toBe(true);
+    });
+
+    it('finishes a game even if another game is still flagged live', async () => {
+        await updateDoc(doc(testDb, 'groups/g1'), { liveGameId: 'gone', seasonGamesPlayed: 0 });
+        await GameService.completeGame('g1', 'game1', { team1Goals: 1, team2Goals: 0 }, 'admin-uid');
+        expect(await groupDoc()).toMatchObject({ seasonGamesPlayed: 1, liveGameId: null });
     });
 });
