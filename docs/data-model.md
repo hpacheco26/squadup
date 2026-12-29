@@ -25,7 +25,7 @@ Top-level collections used by SquadUp. All writes go through services in [src/ap
 - `seasonGamesPlayed: number` — completed games so far this season
 - `seasonStartedAt: number` — ms timestamp the current season started
 - `activeGameId: string | null` — serializes creation of a group's next fixture
-- `liveGameId: string | null` — set when an admin opens the match screen; blocks manual season ending until completion/cancellation
+- `liveGameId: string | null` — **deprecated**, ignored by the app. Only cleared when a game goes away, for installed versions that still read it
 
 #### `groups/{groupId}/seasons/{seasonId}`
 Read-only archive of a finished season (`seasonId = season-{number}`):
@@ -39,6 +39,11 @@ Immutable completion receipt containing the scores, completing admin, timestamp,
 The game result, season counter/archive/reset, unpaid-debt record, fixture deletion, receipt, and recurring fixture creation are committed in one Firestore transaction.
 Retrying a completed game returns its receipt without applying another result.
 
+#### `groups/{groupId}/skippedGames/{gameId}`
+Immutable receipt for one fixture of a recurring series cancelled by an admin (weather, not enough players…): `groupId`, `gameId`, `date`, `skippedBy`, `skippedAt`, `nextGameId`.
+The skipped fixture is deleted and the next one (date + 1 week / 1 month, prepayments carried over) is opened and made `activeGameId` in one transaction.
+Ranks, stats, season progress, debts and the savings balance are untouched. Retrying returns the receipt.
+
 Season recap acknowledgements are device-local and keyed by auth UID and group. All signed-in routes subscribe to the user's groups.
 The latest ended season is queued for each group, including on the first visit from a new device; older archives remain available in season history.
 Planned fixtures keep their attendance and teams unchanged across manual season endings; screens and team balancing resolve member ranks from the current group roster instead of stale fixture snapshots.
@@ -47,7 +52,7 @@ Planned fixtures keep their attendance and teams unchanged across manual season 
 - `groupId: string`
 - `date: string` (ISO) | `time: string`
 - `location: string`
-- `status: 'open' | 'confirmed'` — live participation is tracked by the group's `liveGameId`; completed games are deleted atomically with their receipt
+- `status: 'open' | 'confirmed'` — completed games are deleted atomically with their receipt
 - `playersInvited: Player[]`
 - `playersIn: Player[]`
 - `playersOut: Player[]`
@@ -68,22 +73,14 @@ Planned fixtures keep their attendance and teams unchanged across manual season 
 - `active: boolean`
 
 ## `notifications/{notifId}`
-- `type: 'gameInvite' | 'gameUpdate' | ...`
-- `groupId, gameId: string`
-- `senderId, senderName: string`
-- `recipientIds: string[]`
-- `data: object`
-- `createdAt: Timestamp`
-
-Triggers [`sendPushNotification`](../functions/index.js) on create.
+No longer written (see [notifications.md](notifications.md)); leftover docs are removed by `scripts/cleanup-notifications.cjs`.
 
 ## `gameDebts/{debtId}`
 - `groupId, gameId: string`
 - `debts: { [playerId]: { owed: number, paid: boolean } }`
 
 ## `fcmTokens/{userId}`
-- `tokens: string[]`
-- Read/write scoped to owner.
+No longer written; leftover docs are removed by `scripts/cleanup-notifications.cjs`.
 
 ## `config/allowedCreators`
 - `uids: string[]` — UIDs allowed to create new groups.

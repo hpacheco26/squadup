@@ -5,7 +5,6 @@ import {
 } from 'lucide-react';
 import useAuthStore from '../store/authStore';
 import useLanguageStore from '../store/languageStore';
-import useNotificationStore from '../store/notificationStore';
 import useThemeStore from '../store/themeStore';
 import AppHeaderBar from '../components/bars/AppHeaderBar';
 import { APP_VERSION_LABEL } from '../version';
@@ -17,7 +16,6 @@ import {
 function AppSettingsPage() {
     const { user, playerData, updateUser, logout, deleteAccount } = useAuthStore();
     const { lang, setLang, t } = useLanguageStore();
-    const { enabled: notificationsEnabled, setEnabled: setNotificationsEnabled, requestPermission, permission } = useNotificationStore();
     const { darkMode, toggleDarkMode } = useThemeStore();
     const navigate = useNavigate();
 
@@ -61,14 +59,6 @@ function AppSettingsPage() {
         }
     };
 
-    const handleToggleNotifications = async (next) => {
-        if (next) {
-            const result = await requestPermission(user?.uid);
-            if (result === 'granted') setNotificationsEnabled(true, user?.uid);
-        } else {
-            setNotificationsEnabled(false);
-        }
-    };
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
@@ -99,7 +89,7 @@ function AppSettingsPage() {
 
                 {/* PREFERENCES */}
                 <SectionLabel>{t('preferences') || 'Preferences'}</SectionLabel>
-                <SettingsGroup footer={permission === 'denied' ? t('notificationsDenied') : undefined}>
+                <SettingsGroup>
                     <SettingsRow label={t('language')} chevron={false}>
                         <SettingsSegmented
                             value={lang}
@@ -107,11 +97,8 @@ function AppSettingsPage() {
                             options={[{ value: 'en', label: 'EN' }, { value: 'pt', label: 'PT' }]}
                         />
                     </SettingsRow>
-                    <SettingsRow label={t('darkMode')} icon={Moon} chevron={false}>
+                    <SettingsRow label={t('darkMode')} icon={Moon} chevron={false} last>
                         <SettingsToggle value={darkMode} onChange={toggleDarkMode} />
-                    </SettingsRow>
-                    <SettingsRow label={t('pushNotifications')} chevron={false} last>
-                        <SettingsToggle value={notificationsEnabled} onChange={handleToggleNotifications} />
                     </SettingsRow>
                 </SettingsGroup>
 

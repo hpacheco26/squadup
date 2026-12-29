@@ -9,7 +9,9 @@ import {
 } from '../components/lists/SettingsList';
 import useLanguageStore from '../store/languageStore';
 import useGroupStore from '../store/groupStore';
+import useGameStore from '../store/gameStore';
 import { withSeasonDefaults, MIN_GAMES_PER_SEASON, MAX_GAMES_PER_SEASON } from '../utils/seasons';
+import { isGameDue } from '../utils/gameCompletion';
 import useSquadSettings from './_useSquadSettings';
 
 function SquadSettingsPage() {
@@ -29,9 +31,17 @@ function SquadSettingsPage() {
     const [endError, setEndError] = useState('');
     const [targetBusy, setTargetBusy] = useState(false);
     const [targetError, setTargetError] = useState('');
-    const hasLiveGame = Boolean(s.group?.liveGameId);
+    const groupId = s.group?.id;
+    const games = useGameStore(state => state.games);
+    const subscribeToGamesByGroup = useGameStore(state => state.subscribeToGamesByGroup);
+    // Its result would count towards the next season, so warn before ending this one
+    const hasGameDue = games.some(game => game.groupId === groupId && isGameDue(game));
     const savedTarget = season.gamesPerSeason;
     const seasonChanged = expectedSeason !== season.seasonNumber;
+
+    useEffect(() => {
+        if (groupId) subscribeToGamesByGroup(groupId);
+    }, [groupId, subscribeToGamesByGroup]);
 
     useEffect(() => {
         setGamesPerSeason(savedTarget);
@@ -69,7 +79,7 @@ function SquadSettingsPage() {
     };
 
     const handleEndSeason = async () => {
-        if (endBusy || hasLiveGame || seasonChanged || targetBusy) return;
+        if (endBusy || seasonChanged || targetBusy) return;
         setEndBusy(true);
         setEndError('');
         try {
@@ -77,7 +87,7 @@ function SquadSettingsPage() {
             if (res?.ok) {
                 setEndConfirmOpen(false);
             } else {
-                setEndError(res?.reason === 'game-in-progress' ? 'endSeasonBlocked' : 'seasonEndFailed');
+                setEndError('seasonEndFailed');
             }
         } catch (error) {
             console.error('[SquadSettingsPage] Failed to end season:', error);
@@ -383,7 +393,7 @@ function SquadSettingsPage() {
                             >
                                 <button
                                     type="button"
-                                    disabled={hasLiveGame || endBusy || targetBusy}
+                                    disabled={endBusy || targetBusy}
                                     onClick={() => {
                                         setEndError('');
                                         setExpectedSeason(season.seasonNumber);
@@ -394,7 +404,6 @@ function SquadSettingsPage() {
                                     {t('endSeasonNow')}
                                 </button>
                             </SettingsRow>
-                            {hasLiveGame && <p role="status" style={seasonStyles.hint}>{t('endSeasonBlocked')}</p>}
                         </SettingsGroup>
                     </>
                 )}
@@ -525,8 +534,11 @@ function SquadSettingsPage() {
                 <p style={{ fontSize: '0.8rem', color: 'var(--c-text-muted)', margin: '0 0 12px' }}>
                     {t('endSeasonUnaffected')}
                 </p>
-                {(endError || hasLiveGame) && (
-                    <p role="alert" style={seasonStyles.error}>{t(hasLiveGame ? 'endSeasonBlocked' : endError)}</p>
+                {hasGameDue && (
+                    <p role="status" style={seasonStyles.warning}>{t('endSeasonGameDue')}</p>
+                )}
+                {endError && (
+                    <p role="alert" style={seasonStyles.error}>{t(endError)}</p>
                 )}
                 <div style={{ display: 'flex', gap: 10 }}>
                     <button
@@ -544,7 +556,7 @@ function SquadSettingsPage() {
                     </button>
                     <button
                         type="button"
-                        disabled={endBusy || hasLiveGame || targetBusy || seasonChanged}
+                        disabled={endBusy || targetBusy || seasonChanged}
                         onClick={handleEndSeason}
                         style={{
                             flex: 1, padding: 13, borderRadius: 12, border: 'none',
@@ -566,7 +578,7 @@ export default SquadSettingsPage;
 const seasonStyles = {
     targetInput: { ...settingsInputStyle, maxWidth: 80 },
     error: { color: 'var(--c-danger)', fontSize: '0.8rem', margin: '0 0 10px', padding: '0 14px' },
-    hint: { color: 'var(--c-text-muted)', fontSize: '0.75rem', padding: '0 14px 10px', margin: 0 },
+    warning: { color: 'var(--c-text)', fontSize: '0.85rem', fontWeight: 600, margin: '0 0 12px', lineHeight: 1.5 },
     endButton: {
         border: '1px solid var(--c-danger)', borderRadius: 8, padding: '6px 10px',
         background: 'transparent', color: 'var(--c-danger)', font: 'inherit', fontSize: '0.8rem',

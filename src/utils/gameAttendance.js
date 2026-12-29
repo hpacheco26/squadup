@@ -27,3 +27,36 @@ export function removeFromLineup(game, playerId) {
     }
     return Object.keys(updates).length ? updates : null;
 }
+
+/** Whether `uid` may manage a fixture: any admin of the fixture's group. */
+export function canManageGame(game, group, uid) {
+    if (!uid || !game || !group || group.id !== game.groupId) return false;
+    return group.adminId === uid || !!group.adminIds?.includes(uid);
+}
+
+/**
+ * Whether the signed-in user may swipe `player` in the attendance lists:
+ * group admins may move anyone; everyone else only themselves and the
+ * guests they added.
+ */
+export function canSwipePlayer(player, { isAdmin, uid, myPlayerId }) {
+    if (isAdmin) return true;
+    if (!player) return false;
+    if (uid && player.userId === uid) return true;
+    if (!myPlayerId) return false;
+    return player.id === myPlayerId || (!!player.guest && player.addedBy === myPlayerId);
+}
+
+/**
+ * Whether the signed-in user may answer a game invite link as `player`.
+ * Group admins may answer for anyone; a user already linked to a player in
+ * the group only as that player; anyone else only as a player who has no
+ * account yet.
+ */
+export function canRespondAs(player, { isAdmin, uid, linkedPlayerId }) {
+    if (!player) return false;
+    if (isAdmin) return true;
+    if (linkedPlayerId) return player.id === linkedPlayerId;
+    if (uid && player.userId === uid) return true;
+    return !player.userId;
+}

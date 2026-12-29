@@ -20,10 +20,6 @@ Each service in [src/api](../src/api) is a thin wrapper around the Firebase SDK.
 - 8-char code generator, alphabet excludes ambiguous chars (`0 1 I O l`)
 - `createInvite(group, uid)`, `getInvite(code)`, `deactivateInvite(code)`
 
-## [notificationService.js](../src/api/notificationService.js)
-- `subscribeToNotifications(uid, cb)` — last-24h, indexed query
-- `markRead`, `archive`
-
 ## [gameDebtService.js](../src/api/gameDebtService.js)
 - Tracks per-player debt for a finished game.
 - `markPlayerPaid(debtId, playerId)` uses `FieldPath` to safely handle keys with dots/spaces.

@@ -7,6 +7,8 @@ import GameService from '../api/gameService';
 import GroupService from '../api/groupService';
 import InviteService from '../api/inviteService';
 import getMyInviteStatus from '../utils/myInviteStatus';
+import { withCurrentPlayerRanks } from '../utils/seasons';
+import { canRespondAs } from '../utils/gameAttendance';
 import useAuthStore from '../store/authStore';
 import useLanguageStore from '../store/languageStore';
 import SwipePlayer from '../components/SwipePlayer';
@@ -117,8 +119,12 @@ function GameInvitePage() {
         navigate(`/join/${notMember.invite.code}`);
     };
 
+    const linkedPlayerId = group?.players?.find(p => p.userId && p.userId === user?.uid)?.id || null;
+    const isGroupAdmin = !!user?.uid && (group?.adminId === user.uid || !!group?.adminIds?.includes(user.uid));
+    const mayRespondAs = (player) => canRespondAs(player, { isAdmin: isGroupAdmin, uid: user?.uid, linkedPlayerId });
+
     const handleResponse = async (player, status) => {
-        if (!game) return;
+        if (!game || !mayRespondAs(player)) return;
 
         let updatedIn = [...(game.playersIn || [])];
         let updatedOut = [...(game.playersOut || [])];
@@ -231,13 +237,16 @@ function GameInvitePage() {
         );
     }
 
-    // --- Main invite view: the member answers for themselves only ---
-    const myPlayer = group.players.find(p => p.userId === user.uid);
+    // --- Main invite view: members answer for themselves; admins also for anyone still pending ---
+    const roster = group.players;
+    const myPlayer = roster.find(p => p.userId === user.uid);
     const myStatus = getMyInviteStatus({
         playersIn: game.playersIn || [],
         playersOut: game.playersOut || [],
         playersInvited: game.playersInvited || [],
     }, myPlayer.id);
+    const othersPending = withCurrentPlayerRanks(game.playersInvited, roster)
+        .filter(player => player.id !== myPlayer.id && mayRespondAs(player));
 
     return (
         <Shell>
@@ -255,6 +264,22 @@ function GameInvitePage() {
                     />
                 </div>
             </div>
+            {othersPending.length > 0 && (
+                <div className={styles.section}>
+                    <p className={styles.sectionTitle}>{t('answerForOthers')}</p>
+                    <div className={styles.playerList}>
+                        {othersPending.map(player => (
+                            <SwipePlayer
+                                key={player.id}
+                                player={player}
+                                playerStatus="?"
+                                onLeft={() => handleResponse(player, 'out')}
+                                onRight={() => handleResponse(player, 'in')}
+                            />
+                        ))}
+                    </div>
+                </div>
+            )}
         </Shell>
     );
 }

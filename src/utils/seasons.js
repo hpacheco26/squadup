@@ -90,6 +90,24 @@ export function buildStandingsSnapshot(players) {
 }
 
 /**
+ * Leaderboard rows for the current season: only players who have played at
+ * least one game (W/D/L reset each season), sorted by rank desc, then wins
+ * desc, then losses asc.
+ */
+export function buildLeaderboard(players) {
+    if (!Array.isArray(players)) return [];
+    return players
+        .map((p) => {
+            const wins = p.stats?.wins || 0;
+            const draws = p.stats?.draws || 0;
+            const losses = p.stats?.losses || 0;
+            return { ...p, wins, draws, losses, totalGames: wins + draws + losses };
+        })
+        .filter((p) => p.totalGames > 0)
+        .sort((a, b) => (b.rank || 0) - (a.rank || 0) || b.wins - a.wins || a.losses - b.losses);
+}
+
+/**
  * Per-player recap for the season-end screen, built from an archived season.
  * @param {{ number:number, gamesPlayed?:number, endReason?:string, standings:Array }} season
  * @param {string} playerId

@@ -25,6 +25,13 @@ function formatNotification(data) {
         title: `❌ Game Cancelled — ${groupName}`,
         body: `${name} cancelled the game${gameDate ? ` on ${gameDate}` : ""}`,
       };
+    case "game_skipped": {
+      const nextGameDate = (data.data && data.data.nextGameDate) || "";
+      return {
+        title: `⏭️ Game Skipped — ${groupName}`,
+        body: `${name} cancelled the game${gameDate ? ` on ${gameDate}` : ""} — the series continues${nextGameDate ? `, next game ${nextGameDate}` : ""}`,
+      };
+    }
     case "player_in":
       return {
         title: `✅ ${name} is IN`,

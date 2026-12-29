@@ -37,7 +37,7 @@ const SeasonService = {
         );
     },
 
-    /** End the expected season from fresh standings, unless a match is live. */
+    /** End the expected season from fresh standings. Scheduled games are kept as they are. */
     endSeason: async (groupId, uid, expectedSeason) => {
         const groupRef = doc(db, 'groups', groupId);
         return runTransaction(db, async transaction => {
@@ -47,10 +47,6 @@ const SeasonService = {
             if (!uid || !(group.adminId === uid || group.adminIds?.includes(uid))) throw new Error('ADMIN_REQUIRED');
             const defaults = withSeasonDefaults(group);
             if (defaults.seasonNumber !== expectedSeason) throw new Error('SEASON_ALREADY_ENDED');
-            if (group.liveGameId) {
-                const liveGame = await transaction.get(doc(db, 'games', group.liveGameId));
-                if (liveGame.exists()) throw new Error('GAME_IN_PROGRESS');
-            }
             const { archive, nextGroupFields } = rolloverSeason({ ...group, ...defaults }, {
                 endReason: 'manual', endedBy: uid,
             });
@@ -58,8 +54,8 @@ const SeasonService = {
             const existing = await transaction.get(archiveRef);
             if (existing.exists()) throw new Error('SEASON_ALREADY_ENDED');
             transaction.set(archiveRef, archive);
-            transaction.update(groupRef, { ...nextGroupFields, liveGameId: null });
-            return { ...group, ...nextGroupFields, liveGameId: null };
+            transaction.update(groupRef, nextGroupFields);
+            return { ...group, ...nextGroupFields };
         });
     },
 };

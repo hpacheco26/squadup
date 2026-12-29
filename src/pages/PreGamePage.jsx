@@ -16,6 +16,7 @@ import InvitationBar from '../components/bars/InvitationBar';
 import { BottomSheet } from '../components/modals/BottomSheet';
 import theme from '../theme';
 import { withCurrentPlayerRanks } from '../utils/seasons';
+import { canManageGame, canSwipePlayer } from '../utils/gameAttendance';
 
 const PreGamePage = () => {
     const { gameId } = useParams();
@@ -26,6 +27,9 @@ const PreGamePage = () => {
     const { getShareCode } = useInviteStore();
     const { t } = useLanguageStore();
     const roster = group?.id === game?.groupId ? group?.players || [] : [];
+    const isGameAdmin = canManageGame(game, group, user?.uid);
+    const myPlayerId = roster.find(p => p.userId && p.userId === user?.uid)?.id || null;
+    const canSwipe = (player) => canSwipePlayer(player, { isAdmin: isGameAdmin, uid: user?.uid, myPlayerId });
     const playersIn = withCurrentPlayerRanks(game?.playersIn, roster);
     const playersOut = withCurrentPlayerRanks(game?.playersOut, roster);
     const playersInvited = withCurrentPlayerRanks(game?.playersInvited, roster);
@@ -198,15 +202,6 @@ const PreGamePage = () => {
 
     if (!game) return <div>{t('loading')}</div>;
 
-    const myPlayer = group?.players?.find(p => p.userId === user?.uid);
-    const notifContext = {
-        groupId: game.groupId,
-        groupName: group?.name || '',
-        gameDate: game.date || '',
-        senderName: myPlayer?.firstName || 'Someone',
-        senderId: user?.uid,
-    };
-
     return (
         <>
             <AppHeaderBar rightIcon={CalendarCog} onRightClick={() => navigate(`/games/${gameId}/settings`)} />
@@ -269,11 +264,10 @@ const PreGamePage = () => {
                 <div>
                     <PlayersList 
                         players={playersIn}
-                        leftSwipe={(playerId) => handlePlayerOut(gameId, playerId, notifContext)}
+                        leftSwipe={(playerId) => handlePlayerOut(gameId, playerId)}
                         rightSwipe={handleQuickGuest}
                         statusLabel="IN"
-                        user={user}
-                        isAdmin={game.adminId === user.uid}
+                        canSwipe={canSwipe}
                         rightActionType="addGuest"
                     />
                 </div>
@@ -283,21 +277,19 @@ const PreGamePage = () => {
                 <div>
                     <PlayersList
                         players={playersOut}
-                        rightSwipe={(playerId) => handlePlayerIn(gameId, playerId, notifContext)}
+                        rightSwipe={(playerId) => handlePlayerIn(gameId, playerId)}
                         statusLabel="OUT"
-                        user={user}
-                        isAdmin={game.adminId === user.uid}
+                        canSwipe={canSwipe}
                     />
                 </div>
 
                 <div>
                     <PlayersList
                         players={playersInvited}
-                        rightSwipe={(playerId) => handlePlayerIn(gameId, playerId, notifContext)}
-                        leftSwipe={(playerId) => handlePlayerOut(gameId, playerId, notifContext)}
+                        rightSwipe={(playerId) => handlePlayerIn(gameId, playerId)}
+                        leftSwipe={(playerId) => handlePlayerOut(gameId, playerId)}
                         statusLabel="?"
-                        user={user}
-                        isAdmin={game.adminId === user.uid}
+                        canSwipe={canSwipe}
                         
                     />
                 </div>

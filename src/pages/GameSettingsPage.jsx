@@ -9,6 +9,7 @@ import GameSettingsPageHeader from '../components/bars/AppHeaderBar';
 import {
     SectionLabel, SettingsGroup, SettingsRow, settingsInputStyle, SettingsSegmented,
 } from '../components/lists/SettingsList';
+import { isRecurringGame, nextRecurringDate } from '../utils/gameCompletion';
 
 // Local stepper used for min/max/sub/price — bigger touch targets, no wheel mishaps.
 const Stepper = ({ value, onChange, min = 0, max = 99, step = 1, suffix }) => {
@@ -127,6 +128,19 @@ const formatDateDisplay = (iso, t) => {
     } catch {
         return iso;
     }
+};
+
+// Buttons of the cancel sheet when the game belongs to a recurring series.
+const sheetBtn = {
+    width: '100%', padding: '13px', borderRadius: 12, fontSize: '0.95rem',
+    fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer',
+};
+const skipSheetStyles = {
+    hint: { margin: '0 0 12px', fontSize: '0.85rem', color: 'var(--c-text-muted, #94a3b8)', lineHeight: 1.4 },
+    actions: { display: 'flex', flexDirection: 'column', gap: 10 },
+    skip: { ...sheetBtn, border: 'none', background: 'var(--c-primary)', color: '#fff' },
+    endSeries: { ...sheetBtn, border: 'none', background: '#e57373', color: '#fff' },
+    keep: { ...sheetBtn, fontWeight: 600, border: '1px solid var(--c-border)', background: 'var(--c-surface)', color: 'var(--c-text)' },
 };
 
 const isValidUrl = (s) => {
@@ -553,9 +567,9 @@ function GameSettingsPage() {
     const { gameId, groupId: routeGroupId } = useParams();
     const navigate = useNavigate();
     const { t } = useLanguageStore();
-    const { user, playerData } = useAuthStore();
+    const { user } = useAuthStore();
     const { group, subscribeToGroup } = useGroupStore();
-    const { game, subscribeToGame, createGame, updateGame, deleteGame, loading } = useGameStore();
+    const { game, subscribeToGame, createGame, updateGame, deleteGame, skipGame, loading } = useGameStore();
 
     const isEditMode = !!gameId;
 
@@ -683,9 +697,6 @@ function GameSettingsPage() {
                 setCreateError(t('gameUpdateFailed'));
             }
         } else {
-            gameData.adminId = user?.uid || null;
-            gameData._senderName = playerData?.firstName || 'Someone';
-            gameData._groupName = group?.name || '';
             try {
                 const created = await createGame(gameData);
                 setSubmitting(false);
@@ -705,17 +716,27 @@ function GameSettingsPage() {
     const handleCancelGame = async () => {
         if (!game) return;
         const gameGroupId = game.groupId || group?.id;
-        const allPlayers = [...(game.playersIn || []), ...(game.playersOut || []), ...(game.playersInvited || [])];
-        await deleteGame(game.id, {
-            groupId: gameGroupId,
-            groupName: group?.name || '',
-            gameDate: game.date || '',
-            senderName: playerData?.firstName || 'Someone',
-            senderId: user?.uid,
-            allPlayers,
-        });
+        await deleteGame(game.id);
         if (gameGroupId) navigate(`/groups/${gameGroupId}`);
         else navigate('/');
+    };
+
+    const isGroupAdmin = !!user?.uid && (group?.adminId === user.uid || !!group?.adminIds?.includes(user.uid));
+    const canSkip = isEditMode && isGroupAdmin && isRecurringGame(game);
+    const nextFixtureDate = canSkip ? nextRecurringDate(game) : null;
+
+    // Cancels only this fixture: the series goes on with the next one and no
+    // ranks, debts or balances change.
+    const handleSkipGame = async () => {
+        if (!game) return;
+        const gameGroupId = game.groupId || group?.id;
+        try {
+            const result = await skipGame(gameGroupId, game.id);
+            navigate(`/pregame/${result.nextGameId}`, { replace: true });
+        } catch (err) {
+            console.error('[GameSettingsPage] skip failed:', err);
+            setCreateError(t('skipGameFailed'));
+        }
     };
 
     if (isEditMode && !game) {
@@ -1080,8 +1101,51 @@ function GameSettingsPage() {
             <BottomSheet
                 open={cancelConfirmOpen}
                 onClose={() => !submitting && setCancelConfirmOpen(false)}
-                title={t('cancelGameConfirmTitle') || 'Cancel this game?'}
+                title={canSkip ? t('cancelRecurringTitle') : (t('cancelGameConfirmTitle') || 'Cancel this game?')}
             >
+                {canSkip ? (
+                    <>
+                        <p style={skipSheetStyles.hint}>
+                            {t('skipGameHint', { date: formatDateDisplay(nextFixtureDate, t) })}
+                        </p>
+                        <div style={skipSheetStyles.actions}>
+                            <button
+                                type="button"
+                                disabled={submitting}
+                                onClick={async () => {
+                                    if (submitting) return;
+                                    setSubmitting(true);
+                                    try { await handleSkipGame(); }
+                                    finally { setSubmitting(false); setCancelConfirmOpen(false); }
+                                }}
+                                style={{ ...skipSheetStyles.skip, opacity: submitting ? 0.7 : 1 }}
+                            >
+                                {t('skipThisGame')}
+                            </button>
+                            <button
+                                type="button"
+                                disabled={submitting}
+                                onClick={async () => {
+                                    if (submitting) return;
+                                    setSubmitting(true);
+                                    try { await handleCancelGame(); }
+                                    finally { setSubmitting(false); setCancelConfirmOpen(false); }
+                                }}
+                                style={{ ...skipSheetStyles.endSeries, opacity: submitting ? 0.7 : 1 }}
+                            >
+                                {t('endSeries')}
+                            </button>
+                            <button
+                                type="button"
+                                disabled={submitting}
+                                onClick={() => setCancelConfirmOpen(false)}
+                                style={skipSheetStyles.keep}
+                            >
+                                {t('keepGame')}
+                            </button>
+                        </div>
+                    </>
+                ) : (
                 <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
                     <button
                         type="button"
@@ -1120,6 +1184,7 @@ function GameSettingsPage() {
                         {t('cancelGame') || 'Cancel Game'}
                     </button>
                 </div>
+                )}
             </BottomSheet>
         </>
     );

@@ -18,7 +18,6 @@ const GamePage = () => {
     const navigate = useNavigate();
     const {
         game, subscribeToGame, loading,
-        startGame,
         resetGameSession, initGameSession,
         team1Goals, setTeam1Goals,
         team2Goals, setTeam2Goals,
@@ -34,26 +33,14 @@ const GamePage = () => {
     const [ready, setReady] = useState(false);
     const [isEnding, setIsEnding] = useState(false);
     const [saveError, setSaveError] = useState(null);
-    const [gameStarted, setGameStarted] = useState(false);
-    const [startAttempt, setStartAttempt] = useState(0);
     const intervalRef = useRef(null);
     const endingRef = useRef(false);
-    const isAdmin = group?.adminId === uid || group?.adminIds?.includes(uid);
+    // A group left over from another page must not decide who may end this game
+    const isAdmin = !!uid && !!group && group.id === game?.groupId
+        && (group.adminId === uid || !!group.adminIds?.includes(uid));
     // The Game tab is reachable before Squad Up; completion rejects empty teams,
-    // so don't mark the game live (or allow ending it) until teams are drawn.
+    // so don't allow ending the game until teams are drawn.
     const hasTeams = game?.team1?.length > 0 && game?.team2?.length > 0;
-
-    useEffect(() => {
-        let cancelled = false;
-        setGameStarted(false);
-        if (!game?.id || group?.id !== game.groupId || !isAdmin || !hasTeams) return;
-        startGame(game.id).then(() => {
-            if (!cancelled) { setGameStarted(true); setSaveError(null); }
-        }).catch(() => {
-            if (!cancelled) setSaveError('gameStartFailed');
-        });
-        return () => { cancelled = true; };
-    }, [game?.id, game?.groupId, group?.id, isAdmin, hasTeams, startGame, startAttempt]);
 
     useEffect(() => {
         setReady(false);
@@ -177,7 +164,7 @@ const GamePage = () => {
     };
 
     const handleEndGame = async () => {
-        if (endingRef.current || !gameStarted || !isAdmin) return;
+        if (endingRef.current || !isAdmin || !hasTeams) return;
         endingRef.current = true;
         setIsEnding(true);
         setSaveError(null);
@@ -226,7 +213,7 @@ const GamePage = () => {
     const team2 = withCurrentPlayerRanks(game.team2, roster);
     const captain1 = getCaptain(team1);
     const captain2 = getCaptain(team2);
-    const endDisabled = isEnding || !gameStarted || !isAdmin || !hasTeams;
+    const endDisabled = isEnding || !isAdmin || !hasTeams;
     const team1Label = captain1 ? `${captain1.firstName} Squad` : 'Team 1';
     const team2Label = captain2 ? `${captain2.firstName} Squad` : 'Team 2';
 
@@ -248,11 +235,8 @@ const GamePage = () => {
                 )}
                 {saveError && (
                     <div role="alert" style={styles.error}>
-                        {['gameCompletionFailed', 'gameStartFailed'].includes(saveError) ? t(saveError) : saveError}
-                        {saveError === 'gameStartFailed' && (
-                            <button className="btn-primary" onClick={() => setStartAttempt(n => n + 1)}>{t('retry')}</button>
-                        )}
-                        {!['gameCompletionFailed', 'gameStartFailed'].includes(saveError) && (
+                        {saveError === 'gameCompletionFailed' ? t(saveError) : saveError}
+                        {saveError !== 'gameCompletionFailed' && (
                             <button className="btn-primary" style={styles.alertAction} onClick={() => navigate(`/teams/${gameId}`)}>{t('fixTeams')}</button>
                         )}
                     </div>

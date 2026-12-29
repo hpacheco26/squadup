@@ -22,7 +22,6 @@ import LicensesPage from './pages/LicensesPage.jsx';
 import ProtectedRoute from './components/ProtectedRoute';
 import useAuthStore from './store/authStore';
 import useGroupStore from './store/groupStore';
-import useNotificationStore from './store/notificationStore';
 import useThemeStore from './store/themeStore';
 import RankChangeGate from './components/modals/RankChangeGate';
 import SeasonRecap from './components/modals/SeasonRecap';
@@ -33,7 +32,6 @@ import GeometricSpinner from './components/GeometricSpinner';
 function App() {
 
   const user = useAuthStore((s) => s.user);
-  const { startListening, stopListening, enabled } = useNotificationStore();
   const pendingRankChanges = useGroupStore((s) => s.pendingRankChanges);
   const acknowledgeRankChange = useGroupStore((s) => s.acknowledgeRankChange);
   const pendingSeasonRecap = useGroupStore((s) => s.pendingSeasonRecaps[0] ?? null);
@@ -58,13 +56,6 @@ function App() {
     return subscribeToGroupsByUser(user.uid);
   }, [user?.uid, playerId, subscribeToGroupsByUser, clearPlayerNotifications]);
 
-  useEffect(() => {
-    if (user?.uid && enabled) {
-      startListening(user.uid);
-    }
-    return () => stopListening();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.uid, enabled]);
 
 
   const appStyles = {

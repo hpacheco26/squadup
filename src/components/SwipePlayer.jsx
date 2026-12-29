@@ -71,7 +71,10 @@ function SwipePlayer({
         cardRef.current.style.transform = `translateX(${percent}%)`;
     }, []);
 
+    const swipeable = !!(onLeft || onRight);
+
     const onPointerDown = useCallback((e) => {
+        if (!swipeable) return;
         // Do NOT preventDefault or capture pointer here — that would block
         // native vertical scrolling. We decide direction on the first move.
         startXRef.current = e.clientX;
@@ -79,7 +82,7 @@ function SwipePlayer({
         currentXRef.current = 0;
         draggingRef.current = false;
         decidedRef.current = false;
-    }, []);
+    }, [swipeable]);
 
     const onPointerMove = useCallback((e) => {
         if (startXRef.current === null) return;
@@ -223,7 +226,7 @@ function SwipePlayer({
                     gap: "12px",
                     padding: "10px 14px",
                     minHeight: "44px",
-                    cursor: "grab",
+                    cursor: swipeable ? "grab" : "default",
                     border: "1px solid var(--c-border)",
                     boxShadow: "0 1px 4px rgba(0,0,0,0.06)",
                 }}
