@@ -93,7 +93,7 @@ function AnswerPill({ pending, onAnswer, t }) {
 
     const side = answer || (offset > 0 ? 'in' : offset < 0 ? 'out' : undefined);
     const armed = Boolean(answer) || Math.abs(offset) >= ANSWER_AT;
-    // Full colour exactly when the answer locks in, so the white word is readable from that point.
+    // Full colour exactly when the answer locks in, so the word is readable from that point.
     const fill = armed ? 1 : (Math.abs(offset) / ANSWER_AT) ** 2;
 
     // The word being slid away from fades, so only the chosen one is left when the answer locks in.

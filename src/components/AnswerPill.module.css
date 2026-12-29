@@ -1,7 +1,9 @@
 /* Zero-height strip between the scrolling list and the nav bar; the pill floats above it. */
 .anchor {
-    --in: #1c7a50;
-    --out: #b23a48;
+    /* Same as SwipePlayer and InvitationBar */
+    --in: #5fb088;
+    --out: #cf8b90;
+    --answer-text: #0b3440;
     --pill-bg: #bfdfe8;
     --pill-text: #0f4757;
     --handle: #125669;
@@ -100,7 +102,7 @@
     padding-left: 26px;
 }
 
-.pill[data-armed='true'] .option { color: #ffffff; }
+.pill[data-armed='true'] .option { color: var(--answer-text); }
 
 /* The handle now covers the chosen word's place, so the word moves to the middle. */
 .pill[data-armed='true'][data-side='in'] .in { transform: translateX(-98px); }

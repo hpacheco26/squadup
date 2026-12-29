@@ -1,9 +1,9 @@
 /* Points out where the signed-in user's row went after they answered. */
 .highlight { animation: lightUp 1.8s ease-out; }
-.highlight[data-status='IN'] { --glow: #8fdcb5; }
-.highlight[data-status='OUT'] { --glow: #eeb0b7; }
-:global(html.dark) .highlight[data-status='IN'] { --glow: #1f6b4a; }
-:global(html.dark) .highlight[data-status='OUT'] { --glow: #7a323d; }
+.highlight[data-status='IN'] { --glow: #b5dbc9; }
+.highlight[data-status='OUT'] { --glow: #ecd0d2; }
+:global(html.dark) .highlight[data-status='IN'] { --glow: #2f5c49; }
+:global(html.dark) .highlight[data-status='OUT'] { --glow: #6b474b; }
 
 @keyframes lightUp {
     0%, 35% { background: var(--glow, var(--c-surface)); }
