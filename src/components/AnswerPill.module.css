@@ -2,11 +2,8 @@
 .anchor {
     --in: #1c7a50;
     --out: #b23a48;
-    --in-tint: #cdeedd;
-    --out-tint: #f8dcdf;
-    --in-text: #14613f;
-    --out-text: #9c2f3c;
-    --pill-bg: #ffffff;
+    --pill-bg: #bfdfe8;
+    --pill-text: #0f4757;
     --handle: #125669;
     position: relative;
     flex-shrink: 0;
@@ -16,12 +13,9 @@
 }
 
 :global(html.dark) .anchor {
-    --in-tint: #17402f;
-    --out-tint: #4d232a;
-    --in-text: #a5e6c6;
-    --out-text: #f5b8bf;
-    --pill-bg: #1e293b;
-    --handle: #1b7389;
+    --pill-bg: #1f4a58;
+    --pill-text: #d6eef4;
+    --handle: #2391ac;
 }
 
 .pill {
@@ -33,7 +27,7 @@
     margin-left: -140px;
     border-radius: 28px;
     overflow: hidden;
-    background: linear-gradient(90deg, var(--out-tint) 25%, var(--pill-bg) 50%, var(--in-tint) 75%);
+    background: var(--pill-bg);
     box-shadow: 0 4px 18px rgba(15, 23, 42, 0.22);
     pointer-events: auto;
     touch-action: none;
@@ -83,8 +77,9 @@
     border: none;
     background: transparent;
     font: inherit;
-    font-size: 1rem;
+    font-size: 1.25rem;
     font-weight: 700;
+    color: var(--pill-text);
     cursor: inherit;
     transition: color 0.2s ease, opacity 0.15s ease, transform 0.2s ease-out;
 }
@@ -98,20 +93,18 @@
 .out {
     left: 0;
     padding-right: 26px;
-    color: var(--out-text);
 }
 
 .in {
     right: 0;
     padding-left: 26px;
-    color: var(--in-text);
 }
 
 .pill[data-armed='true'] .option { color: #ffffff; }
 
 /* The handle now covers the chosen word's place, so the word moves to the middle. */
-.pill[data-armed='true'][data-side='in'] .in { transform: translateX(-83px); }
-.pill[data-armed='true'][data-side='out'] .out { transform: translateX(83px); }
+.pill[data-armed='true'][data-side='in'] .in { transform: translateX(-98px); }
+.pill[data-armed='true'][data-side='out'] .out { transform: translateX(98px); }
 
 .pill[data-phase='confirm'] .option,
 .pill[data-phase='leave'] .option { opacity: 0; }
