@@ -286,6 +286,7 @@ const pt = {
   swipeHint: 'Desliza para a direita = DENTRO, esquerda = FORA',
   inCount: 'Dentro',
   outCount: 'Fora',
+  areYouPlaying: 'Vais jogar?',
   pendingCount: 'Pendente',
   youreInvited: 'Foste convidado!',
   joinGame: 'Junta-te ao jogo',

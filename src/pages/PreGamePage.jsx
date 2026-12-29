@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Button, Columns, Card } from 'react-bulma-components';
 import PlayersList from '../components/lists/PlayersList';
+import AnswerPill from '../components/AnswerPill';
 import { useNavigate } from 'react-router-dom';
 import useGameStore from '../store/gameStore';
 import useGroupStore from '../store/groupStore';
@@ -33,6 +34,9 @@ const PreGamePage = () => {
     const playersIn = withCurrentPlayerRanks(game?.playersIn, roster);
     const playersOut = withCurrentPlayerRanks(game?.playersOut, roster);
     const playersInvited = withCurrentPlayerRanks(game?.playersInvited, roster);
+    const needsMyAnswer = Boolean(myPlayerId) && playersInvited.some(p => p.id === myPlayerId);
+    const [answeredGameId, setAnsweredGameId] = useState(null);
+    const highlightId = answeredGameId === gameId ? myPlayerId : null;
     const [isGuestModalOpen, setIsGuestModalOpen] = useState(false);
     const [isInviteSheetOpen, setIsInviteSheetOpen] = useState(false);
     const [shareCode, setShareCode] = useState(null);
@@ -269,6 +273,7 @@ const PreGamePage = () => {
                         statusLabel="IN"
                         canSwipe={canSwipe}
                         rightActionType="addGuest"
+                        highlightId={highlightId}
                     />
                 </div>
 
@@ -279,6 +284,7 @@ const PreGamePage = () => {
                         players={playersOut}
                         rightSwipe={(playerId) => handlePlayerIn(gameId, playerId)}
                         statusLabel="OUT"
+                        highlightId={highlightId}
                         canSwipe={canSwipe}
                     />
                 </div>
@@ -294,6 +300,9 @@ const PreGamePage = () => {
                     />
                 </div>
 
+                {/* Lets the last row scroll clear of the floating answer pill */}
+                {needsMyAnswer && <div aria-hidden="true" style={{ height: 76, flexShrink: 0 }} />}
+
                 {/* Guest Player Modal */}
                 <PlayerModal
                     isOpen={isGuestModalOpen}
@@ -303,6 +312,16 @@ const PreGamePage = () => {
                     buttonLabel={t('addGuest')}
                 />
             </div>
+
+            <AnswerPill
+                key={gameId}
+                pending={needsMyAnswer}
+                onAnswer={(answer) => {
+                    setAnsweredGameId(gameId);
+                    (answer === 'in' ? handlePlayerIn : handlePlayerOut)(gameId, myPlayerId);
+                }}
+                t={t}
+            />
 
             {/* Game Invite Sheet */}
             <BottomSheet

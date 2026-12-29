@@ -1,0 +1,10 @@
+/* Points out where the signed-in user's row went after they answered. */
+.highlight { animation: lightUp 1.8s ease-out; }
+.highlight[data-status='IN'] { --glow: #b5dbc9; }
+.highlight[data-status='OUT'] { --glow: #ecd0d2; }
+:global(html.dark) .highlight[data-status='IN'] { --glow: #2f5c49; }
+:global(html.dark) .highlight[data-status='OUT'] { --glow: #6b474b; }
+
+@keyframes lightUp {
+    0%, 35% { background: var(--glow, var(--c-surface)); }
+}

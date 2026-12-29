@@ -286,6 +286,7 @@ const en = {
   swipeHint: 'Swipe right = IN, left = OUT',
   inCount: 'In',
   outCount: 'Out',
+  areYouPlaying: 'Are you playing?',
   pendingCount: 'Pending',
   youreInvited: "You're invited!",
   joinGame: 'Join the game',
