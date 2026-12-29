@@ -1,6 +1,7 @@
 import { useRef, useCallback } from "react";
 import PropTypes from 'prop-types';
 import { Check, X, UserPlus } from "lucide-react";
+import styles from "./SwipePlayer.module.css";
 
 const STATUS_COLORS = {
     IN: "#5fb088",  // muted sage (matches InvitationBar)
@@ -48,6 +49,7 @@ function SwipePlayer({
     children,
     leftAction,
     rightAction,
+    highlight = false,
 }) {
     const containerRef = useRef(null);
     const cardRef = useRef(null);
@@ -216,6 +218,8 @@ function SwipePlayer({
             {/* Foreground card — custom slot or default player row */}
             <div
                 ref={cardRef}
+                className={highlight ? styles.highlight : undefined}
+                data-status={playerStatus}
                 style={{
                     position: "relative",
                     zIndex: 10,
@@ -275,4 +279,5 @@ SwipePlayer.propTypes = {
     children: PropTypes.node,
     leftAction: PropTypes.object,
     rightAction: PropTypes.object,
+    highlight: PropTypes.bool,
 };

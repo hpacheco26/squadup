@@ -55,7 +55,7 @@ export async function seedGroup(db, id, { name = id, group = {}, game = {} } = {
         groupId: id, status: 'confirmed', date: dateIn(3), time: '21:45', location: 'Pavilhão',
         recurrence: 'weekly', price: 40, priceMode: 'split', pricePerPlayer: 0, payments: {},
         playersPerTeam: 5, minPlayers: 10, maxPlayers: 10, subTime: 5, subMode: 'auto',
-        playersInvited: players, playersIn: players, playersOut: [],
+        playersInvited: [], playersIn: players, playersOut: [],
         team1: [players[0], players[3]], team2: [players[1], players[2]], ...game,
     });
     return gameId;

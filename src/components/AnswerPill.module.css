@@ -1,0 +1,161 @@
+/* Zero-height strip between the scrolling list and the nav bar; the pill floats above it. */
+.anchor {
+    --in: #1c7a50;
+    --out: #b23a48;
+    --in-tint: #cdeedd;
+    --out-tint: #f8dcdf;
+    --in-text: #14613f;
+    --out-text: #9c2f3c;
+    --pill-bg: #ffffff;
+    --handle: #125669;
+    position: relative;
+    flex-shrink: 0;
+    height: 0;
+    z-index: 30;
+    pointer-events: none;
+}
+
+:global(html.dark) .anchor {
+    --in-tint: #17402f;
+    --out-tint: #4d232a;
+    --in-text: #a5e6c6;
+    --out-text: #f5b8bf;
+    --pill-bg: #1e293b;
+    --handle: #1b7389;
+}
+
+.pill {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    width: 280px;
+    height: 56px;
+    margin-left: -140px;
+    border-radius: 28px;
+    overflow: hidden;
+    background: linear-gradient(90deg, var(--out-tint) 25%, var(--pill-bg) 50%, var(--in-tint) 75%);
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.22);
+    pointer-events: auto;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+    transition: width 0.4s ease-in-out, margin-left 0.4s ease-in-out, opacity 0.45s ease, transform 0.45s ease;
+    animation: rise 0.35s ease-out;
+}
+
+.pill[data-dragging='true'] {
+    cursor: grabbing;
+}
+
+/* Answered: close into a circle around the mark, then fade away. */
+.pill[data-phase='confirm'],
+.pill[data-phase='leave'][data-side] {
+    width: 56px;
+    margin-left: -28px;
+}
+
+.pill[data-phase='confirm'],
+.pill[data-phase='leave'] {
+    pointer-events: none;
+}
+
+.pill[data-phase='leave'] {
+    opacity: 0;
+    transform: scale(0.6);
+}
+
+.fill {
+    position: absolute;
+    inset: 0;
+    transition: opacity 0.25s ease;
+}
+
+.pill[data-side='in'] .fill { background: var(--in); }
+.pill[data-side='out'] .fill { background: var(--out); }
+
+.option {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 50%;
+    padding: 0;
+    border: none;
+    background: transparent;
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: inherit;
+    transition: color 0.2s ease, opacity 0.2s ease;
+}
+
+.option:focus-visible {
+    outline: 3px solid var(--handle);
+    outline-offset: -5px;
+    border-radius: 28px;
+}
+
+.out {
+    left: 0;
+    padding-right: 26px;
+    color: var(--out-text);
+}
+
+.in {
+    right: 0;
+    padding-left: 26px;
+    color: var(--in-text);
+}
+
+.pill[data-armed='true'] .option { color: #ffffff; }
+.pill[data-phase='confirm'] .option,
+.pill[data-phase='leave'] .option { opacity: 0; }
+
+.handle {
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    margin-left: -22px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--handle);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+    pointer-events: none;
+    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1), background 0.2s ease, color 0.2s ease;
+}
+
+.handle svg + svg { margin-left: -4px; }
+
+.pill[data-armed='true'] .handle { background: #ffffff; }
+.pill[data-armed='true'][data-side='in'] .handle { color: var(--in); }
+.pill[data-armed='true'][data-side='out'] .handle { color: var(--out); }
+
+.pill[data-dragging='true'] .handle {
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.pill[data-dragging='true'] .fill { transition: none; }
+
+.srOnly {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+@keyframes rise {
+    from { opacity: 0; transform: translateY(16px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pill { animation: none; transition: opacity 0.45s ease; }
+    .pill[data-phase='leave'] { transform: none; }
+    .handle { transition: none; }
+}

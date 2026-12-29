@@ -1,9 +1,10 @@
 import React from 'react';
+import PropTypes from 'prop-types';
 import SwipePlayer from '../SwipePlayer';
 import useLanguageStore from '../../store/languageStore';
 
 // `canSwipe(player)` decides who may move whom; rows that fail it are read-only.
-const PlayersList = ({ players, leftSwipe, rightSwipe, statusLabel, rightActionType, canSwipe = () => true }) => {
+const PlayersList = ({ players, leftSwipe, rightSwipe, statusLabel, rightActionType, highlightId, canSwipe = () => true }) => {
     const { t } = useLanguageStore();
     function handleLeftSwiped(player) {
         if(leftSwipe) {
@@ -34,6 +35,7 @@ const PlayersList = ({ players, leftSwipe, rightSwipe, statusLabel, rightActionT
                                 onLeft={swipeable && leftSwipe ? () => handleLeftSwiped(player) : undefined}
                                 onRight={swipeable && rightSwipe ? () => handleRightSwiped(player) : undefined}
                                 rightActionType={rightActionType}
+                                highlight={player.id === highlightId}
                             />
                         );
                     })}
@@ -43,4 +45,14 @@ const PlayersList = ({ players, leftSwipe, rightSwipe, statusLabel, rightActionT
     );
 };
 
-export default PlayersList
+PlayersList.propTypes = {
+    players: PropTypes.arrayOf(PropTypes.object).isRequired,
+    leftSwipe: PropTypes.func,
+    rightSwipe: PropTypes.func,
+    statusLabel: PropTypes.string,
+    rightActionType: PropTypes.string,
+    highlightId: PropTypes.string,
+    canSwipe: PropTypes.func,
+};
+
+export default PlayersList;
