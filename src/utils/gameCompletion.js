@@ -77,14 +77,20 @@ export function buildGameDebt(group, game, now = Date.now()) {
     if (mode === 'split' && price <= 0) return null;
     if (mode === 'perPlayer' && fee <= 0) return null;
     const perPlayerCost = mode === 'perPlayer' ? fee : price / allPlayers.length;
+    // Work in whole cents. A split that does not divide evenly leaves a few cents
+    // over: the first players pay one cent more, so the shares add up to the price.
+    const totalCents = mode === 'perPlayer' ? Math.round(fee * 100) * allPlayers.length : Math.round(price * 100);
+    const baseCents = Math.floor(totalCents / allPlayers.length);
+    const leftoverCents = totalCents % allPlayers.length;
     const debts = {};
-    for (const player of allPlayers) {
+    for (const [index, player] of allPlayers.entries()) {
         if (game.payments?.[player.id]) continue;
+        const shareCents = baseCents + (index < leftoverCents ? 1 : 0);
         const targetId = player.guest && player.addedBy ? player.addedBy : player.id;
         const target = allPlayers.find(p => p.id === targetId) || player;
         debts[targetId] = {
             name: `${target.firstName || ''} ${target.lastName?.[0] ? `${target.lastName[0]}.` : ''}`.trim(),
-            amount: Math.round(((debts[targetId]?.amount || 0) + perPlayerCost) * 100) / 100,
+            amount: (Math.round((debts[targetId]?.amount || 0) * 100) + shareCents) / 100,
             paid: false,
         };
     }

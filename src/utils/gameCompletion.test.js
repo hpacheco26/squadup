@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildGameCompletion, buildGameSkip, buildNextGame, isGameDue, nextRecurringDate } from './gameCompletion';
+import { buildGameCompletion, buildGameDebt, buildGameSkip, buildNextGame, isGameDue, nextRecurringDate } from './gameCompletion';
 
 const makeGroup = () => ({
     id: 'g1', adminId: 'admin', seasonNumber: 0, seasonGamesPlayed: 0, gamesPerSeason: 5,
@@ -65,6 +65,34 @@ describe('game completion', () => {
     });
     it('does not create a recurring fixture when disabled', () => {
         expect(buildNextGame(makeGroup(), { ...makeGame(), recurrence: 'none' })).toBeNull();
+    });
+});
+
+describe('splitting the cost to the cent', () => {
+    const people = (count) => Array.from({ length: count }, (_, i) => ({ id: `p${i}`, firstName: `P${i}` }));
+    const amounts = (game) => Object.values(buildGameDebt(makeGroup(), game).debts).map(d => d.amount);
+    const cents = (list) => list.reduce((sum, amount) => sum + Math.round(amount * 100), 0);
+
+    it.each([[40, 3], [50, 12], [50, 11], [45, 14], [33.35, 10], [0.1, 3], [40, 4]])('€%d between %i players adds up exactly', (price, count) => {
+        const shares = amounts({ ...makeGame(), price, team1: people(count), team2: [] });
+        expect(cents(shares)).toBe(Math.round(price * 100));
+        expect(Math.round((Math.max(...shares) - Math.min(...shares)) * 100)).toBeLessThanOrEqual(1);
+    });
+
+    it('charges guests to whoever brought them and still adds up', () => {
+        const [a, b] = people(2);
+        const guests = [{ id: 'x', guest: true, addedBy: 'p0' }];
+        const { debts } = buildGameDebt(makeGroup(), { ...makeGame(), price: 40, team1: [a, b], team2: guests });
+        expect(debts).toMatchObject({ p0: { amount: 26.67 }, p1: { amount: 13.33 } });
+    });
+
+    it('does not move a prepaid share onto the others', () => {
+        const game = { ...makeGame(), price: 40, team1: people(3), team2: [], payments: { p0: true } };
+        expect(amounts(game)).toEqual([13.33, 13.33]);
+    });
+
+    it('charges everyone the same fixed fee', () => {
+        expect(amounts({ ...makeGame(), priceMode: 'perPlayer', pricePerPlayer: 3.35, team1: people(3), team2: [] })).toEqual([3.35, 3.35, 3.35]);
     });
 });
 
