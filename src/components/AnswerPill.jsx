@@ -93,7 +93,13 @@ function AnswerPill({ pending, onAnswer, t }) {
 
     const side = answer || (offset > 0 ? 'in' : offset < 0 ? 'out' : undefined);
     const armed = Boolean(answer) || Math.abs(offset) >= ANSWER_AT;
-    const fill = answer ? 1 : Math.abs(offset) / MAX_TRAVEL;
+    // Full colour exactly when the answer locks in, so the white word is readable from that point.
+    const fill = armed ? 1 : (Math.abs(offset) / ANSWER_AT) ** 2;
+
+    // The word being slid away from fades, so only the chosen one is left when the answer locks in.
+    const fadeFor = (value) => (offset !== 0 && side !== value
+        ? { opacity: Math.max(0, 1 - Math.abs(offset) / ANSWER_AT) }
+        : undefined);
 
     return (
         <div className={styles.anchor}>
@@ -111,10 +117,10 @@ function AnswerPill({ pending, onAnswer, t }) {
                 onPointerCancel={(e) => endDrag(e, true)}
             >
                 <span className={styles.fill} style={{ opacity: fill }} />
-                <button type="button" className={`${styles.option} ${styles.out}`} disabled={phase !== 'ask'} onClick={onButton('out')}>
+                <button type="button" className={`${styles.option} ${styles.out}`} style={fadeFor('out')} disabled={phase !== 'ask'} onClick={onButton('out')}>
                     {t('outCount')}
                 </button>
-                <button type="button" className={`${styles.option} ${styles.in}`} disabled={phase !== 'ask'} onClick={onButton('in')}>
+                <button type="button" className={`${styles.option} ${styles.in}`} style={fadeFor('in')} disabled={phase !== 'ask'} onClick={onButton('in')}>
                     {t('inCount')}
                 </button>
                 <span className={styles.handle} style={{ transform: `translateX(${offset}px)` }} aria-hidden="true">

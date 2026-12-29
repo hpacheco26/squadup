@@ -33,6 +33,18 @@ describe('AnswerPill', () => {
     expect(onAnswer.mock.calls).toEqual([[answer]]);
   });
 
+  it.each([[80, 'In', 'Out'], [-80, 'Out', 'In']])('leaves only the chosen word when slid %i px', (distance, chosen, other) => {
+    setup();
+    pointer('pointerdown', 200);
+    pointer('pointermove', 200 + distance / 4);
+    expect(Number(screen.getByRole('button', { name: other }).style.opacity)).toBeLessThan(1);
+    pointer('pointermove', 200 + distance);
+    expect(screen.getByText(other, { selector: 'button' })).toHaveStyle({ opacity: 0 });
+    expect(screen.getByText(chosen, { selector: 'button' }).style.opacity).toBe('');
+    pointer('pointercancel', 200);
+    expect(screen.getByText(other, { selector: 'button' }).style.opacity).toBe('');
+  });
+
   it('springs back without answering on a short or cancelled slide', () => {
     const { onAnswer } = setup();
     drag(40);

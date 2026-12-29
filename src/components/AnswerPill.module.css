@@ -86,7 +86,7 @@
     font-size: 1rem;
     font-weight: 700;
     cursor: inherit;
-    transition: color 0.2s ease, opacity 0.2s ease;
+    transition: color 0.2s ease, opacity 0.15s ease, transform 0.2s ease-out;
 }
 
 .option:focus-visible {
@@ -108,6 +108,11 @@
 }
 
 .pill[data-armed='true'] .option { color: #ffffff; }
+
+/* The handle now covers the chosen word's place, so the word moves to the middle. */
+.pill[data-armed='true'][data-side='in'] .in { transform: translateX(-83px); }
+.pill[data-armed='true'][data-side='out'] .out { transform: translateX(83px); }
+
 .pill[data-phase='confirm'] .option,
 .pill[data-phase='leave'] .option { opacity: 0; }
 
@@ -157,5 +162,5 @@
 @media (prefers-reduced-motion: reduce) {
     .pill { animation: none; transition: opacity 0.45s ease; }
     .pill[data-phase='leave'] { transform: none; }
-    .handle { transition: none; }
+    .handle, .option { transition: none; }
 }
