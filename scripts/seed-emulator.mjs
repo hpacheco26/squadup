@@ -24,6 +24,9 @@ const players = people.map(([uid, firstName, rank]) => ({
     stats: { wins: rank, draws: 0, losses: 0 },
 }));
 
+// Has an account but is in no group: use it to try game links and group invites.
+const outsider = { id: 'p-Eva', firstName: 'Eva', lastName: 'Teste', userId: 'outsider', email: 'outsider@test.local' };
+
 /** Local date (YYYY-MM-DD) `days` from today. */
 export function dateIn(days) {
     const d = new Date();
@@ -36,14 +39,17 @@ export const openEnv = () => initializeTestEnvironment({
     firestore: { host: '127.0.0.1', port: 8080, rules: readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8') },
 });
 
-/** One group with one scheduled game. Its game id is `<id>-game`. */
+/** One group with one scheduled game. Its game id is `<id>-game` and its invite code `<id>-invite`. */
 export async function seedGroup(db, id, { name = id, group = {}, game = {} } = {}) {
     const gameId = `${id}-game`;
     await setDoc(doc(db, 'groups', id), {
         id, name, adminId: 'admin', adminIds: ['admin', 'coadmin'], players,
         playerIds: players.map(p => p.id), memberUserIds: ['admin', 'coadmin', 'member'],
         seasonNumber: 1, seasonGamesPlayed: 1, gamesPerSeason: 48, seasonStartedAt: Date.now(),
-        savingsBalance: 0, activeGameId: gameId, ...group,
+        savingsBalance: 0, activeGameId: gameId, inviteCode: `${id}-invite`, ...group,
+    });
+    await setDoc(doc(db, 'invites', `${id}-invite`), {
+        code: `${id}-invite`, groupId: id, groupName: name, createdBy: 'admin', createdAt: new Date().toISOString(), active: true,
     });
     await setDoc(doc(db, 'games', gameId), {
         groupId: id, status: 'confirmed', date: dateIn(3), time: '21:45', location: 'Pavilhão',
@@ -57,7 +63,7 @@ export async function seedGroup(db, id, { name = id, group = {}, game = {} } = {
 
 export async function seedUsers(db) {
     await fetch(`${AUTH}/emulator/v1/projects/${PROJECT_ID}/accounts`, { method: 'DELETE' });
-    for (const p of players.filter(p => p.userId)) {
+    for (const p of [...players.filter(p => p.userId), outsider]) {
         const res = await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
@@ -83,6 +89,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         await seedGroup(db, 'last-game', { name: 'Last game of season', group: { gamesPerSeason: 5, seasonGamesPlayed: 4 } });
     });
     await env.cleanup();
-    console.log(`Local data ready. Log in as admin@, coadmin@ or member@test.local with "${PASSWORD}".`);
+    console.log(`Local data ready. Log in as admin@, coadmin@, member@ or outsider@test.local (outsider is in no group) with "${PASSWORD}".`);
     process.exit(0);
 }

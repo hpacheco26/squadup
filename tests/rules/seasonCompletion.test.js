@@ -202,3 +202,29 @@ describe('cancelling games', () => {
         expect(await groupDoc()).toMatchObject({ seasonGamesPlayed: 1, liveGameId: null });
     });
 });
+
+describe('groups that are still being saved', () => {
+    it('reports a new group only once its games and seasons can be read', async () => {
+        let unsub;
+        try {
+            let ready;
+            const listening = new Promise(resolve => { ready = resolve; });
+            const reads = new Promise((resolve, reject) => {
+                unsub = GroupService.subscribeToGroupsByUser('admin-uid', groups => {
+                    ready();
+                    const created = groups.find(g => g.name === 'New Squad');
+                    if (!created) return;
+                    Promise.all([SeasonService.getSeason(created.id, 0), GameService.getGamesByGroup(created.id)]).then(resolve, reject);
+                });
+            });
+            await listening;
+            const creating = GroupService.createGroup({
+                name: 'New Squad', adminId: 'admin-uid', adminIds: ['admin-uid'], players: [players[0]],
+            });
+            expect(await reads).toEqual([null, []]);
+            await creating;
+        } finally {
+            unsub?.();
+        }
+    });
+});

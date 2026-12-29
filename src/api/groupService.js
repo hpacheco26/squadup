@@ -111,12 +111,25 @@ const GroupService = {
         );
     },
 
+    /**
+     * A group you just joined or created shows up locally before the server has
+     * saved your membership, and until then the rules deny its games and seasons.
+     * So a group is only reported once the server has confirmed it.
+     */
     subscribeToGroupsByUser: (uid, callback, onError) => {
+        const confirmed = new Set();
+        let started = false;
         const q = query(groupsRef, where('memberUserIds', 'array-contains', uid));
         return onSnapshot(
             q,
+            { includeMetadataChanges: true },
             (snapshot) => {
-                const groups = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                const before = confirmed.size;
+                snapshot.docs.forEach(d => { if (!d.metadata.hasPendingWrites) confirmed.add(d.id); });
+                // Skip events that only change metadata
+                if (started && confirmed.size === before && !snapshot.docChanges().length) return;
+                started = true;
+                const groups = snapshot.docs.filter(d => confirmed.has(d.id)).map(doc => ({ id: doc.id, ...doc.data() }));
                 callback(groups);
             },
             (err) => {
