@@ -39,18 +39,21 @@ const GamePage = () => {
     const intervalRef = useRef(null);
     const endingRef = useRef(false);
     const isAdmin = group?.adminId === uid || group?.adminIds?.includes(uid);
+    // The Game tab is reachable before Squad Up; completion rejects empty teams,
+    // so don't mark the game live (or allow ending it) until teams are drawn.
+    const hasTeams = game?.team1?.length > 0 && game?.team2?.length > 0;
 
     useEffect(() => {
         let cancelled = false;
         setGameStarted(false);
-        if (!game?.id || group?.id !== game.groupId || !isAdmin) return;
+        if (!game?.id || group?.id !== game.groupId || !isAdmin || !hasTeams) return;
         startGame(game.id).then(() => {
             if (!cancelled) { setGameStarted(true); setSaveError(null); }
         }).catch(() => {
             if (!cancelled) setSaveError('gameStartFailed');
         });
         return () => { cancelled = true; };
-    }, [game?.id, game?.groupId, group?.id, isAdmin, startGame, startAttempt]);
+    }, [game?.id, game?.groupId, group?.id, isAdmin, hasTeams, startGame, startAttempt]);
 
     useEffect(() => {
         setReady(false);
@@ -182,12 +185,25 @@ const GamePage = () => {
             await completeGame(game.groupId, game.id, { team1Goals, team2Goals });
             resetGameSession();
             navigate(`/groups/${game.groupId}`);
-        } catch {
-            setSaveError('gameCompletionFailed');
+        } catch (error) {
+            if (error?.code === 'INVALID_GAME_TEAMS') {
+                console.error('[GamePage] completeGame rejected lineup:', error.reason, { team1: game.team1, team2: game.team2 });
+                setSaveError(teamsErrorMessage(error.reason));
+            } else {
+                setSaveError('gameCompletionFailed');
+            }
         } finally {
             endingRef.current = false;
             setIsEnding(false);
         }
+    };
+
+    const teamsErrorMessage = (reason) => {
+        if (reason?.type === 'emptyTeam') return t('gameTeamsEmpty');
+        if (reason?.type === 'duplicate') {
+            return t('gameTeamsDuplicate', { names: reason.players.map(p => p.firstName || p.id).join(', ') });
+        }
+        return t('gameTeamsInvalid');
     };
 
     const handleShareResult = () => {
@@ -210,6 +226,7 @@ const GamePage = () => {
     const team2 = withCurrentPlayerRanks(game.team2, roster);
     const captain1 = getCaptain(team1);
     const captain2 = getCaptain(team2);
+    const endDisabled = isEnding || !gameStarted || !isAdmin || !hasTeams;
     const team1Label = captain1 ? `${captain1.firstName} Squad` : 'Team 1';
     const team2Label = captain2 ? `${captain2.firstName} Squad` : 'Team 2';
 
@@ -223,11 +240,20 @@ const GamePage = () => {
                 overflow: 'hidden',
                 padding: '12px',
             }}>
+                {!hasTeams && !saveError && (
+                    <div role="alert" style={styles.error}>
+                        {t('gameTeamsNotDrawn')}
+                        <button className="btn-primary" style={styles.alertAction} onClick={() => navigate(`/teams/${gameId}`)}>{t('fixTeams')}</button>
+                    </div>
+                )}
                 {saveError && (
                     <div role="alert" style={styles.error}>
-                        {t(saveError)}
+                        {['gameCompletionFailed', 'gameStartFailed'].includes(saveError) ? t(saveError) : saveError}
                         {saveError === 'gameStartFailed' && (
                             <button className="btn-primary" onClick={() => setStartAttempt(n => n + 1)}>{t('retry')}</button>
+                        )}
+                        {!['gameCompletionFailed', 'gameStartFailed'].includes(saveError) && (
+                            <button className="btn-primary" style={styles.alertAction} onClick={() => navigate(`/teams/${gameId}`)}>{t('fixTeams')}</button>
                         )}
                     </div>
                 )}
@@ -302,7 +328,7 @@ const GamePage = () => {
                         <Share2 size={20} />
                     </button>
                     <button
-                        disabled={isEnding || !gameStarted || !isAdmin}
+                        disabled={endDisabled}
                         onClick={handleEndGame}
                         style={{
                             padding: '14px 24px',
@@ -312,7 +338,8 @@ const GamePage = () => {
                             backgroundColor: 'var(--c-primary)',
                             border: 'none',
                             borderRadius: '10px',
-                            cursor: 'pointer',
+                            cursor: endDisabled ? 'not-allowed' : 'pointer',
+                            opacity: endDisabled ? 0.45 : 1,
                             boxShadow: '0 4px 6px rgba(0,0,0,0.2)',
                             textTransform: 'uppercase',
                             letterSpacing: '1px',
@@ -343,6 +370,10 @@ const GamePage = () => {
 
 const styles = {
     error: { color: 'var(--c-danger)', padding: '8px', textAlign: 'center', flexShrink: 0 },
+    alertAction: {
+        display: 'block', margin: '8px auto 0', padding: '8px 18px', border: 'none', borderRadius: '8px',
+        backgroundColor: 'var(--c-primary)', color: '#fff', fontWeight: 'bold', cursor: 'pointer',
+    },
     iconBtn: {
         width: '48px',
         height: '48px',

@@ -2,6 +2,28 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // Access model: only group members (and admins) see or change a group's data.
+    // The one thing a non-member can do is open an invite and join (isSelfJoin).
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function groupData(groupId) {
+      return get(/databases/$(database)/documents/groups/$(groupId)).data;
+    }
+
+    // Admins count as members even if their own player row isn't linked.
+    function isMember(groupId) {
+      return signedIn()
+        && (request.auth.uid in groupData(groupId).get('memberUserIds', [])
+            || isGroupAdmin(groupId));
+    }
+
+    function changesOnly(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
     // Config collection (read-only for authenticated users)
     match /config/{docId} {
       allow read: if request.auth != null;
@@ -18,7 +40,10 @@ service cloud.firestore {
 
     // Groups collection
     match /groups/{groupId} {
-      allow read: if request.auth != null;
+      // Single-doc reads stay open: the join page shows the roster before you're in.
+      // Queries only return groups you belong to.
+      allow get: if signedIn();
+      allow list: if signedIn() && request.auth.uid in resource.data.memberUserIds;
       allow create: if request.auth != null
         && request.auth.uid in get(/databases/$(database)/documents/config/allowedCreators).data.uids;
       allow update: if request.auth != null
@@ -64,7 +89,7 @@ service cloud.firestore {
 
       // Archives must be created together with the next-season group state.
       match /seasons/{seasonId} {
-        allow read: if request.auth != null;
+        allow read: if isMember(groupId);
         allow create: if request.auth != null && isGroupAdmin(groupId)
           && request.resource.data.keys().hasAll(['number', 'gamesPlayed', 'gamesPerSeason', 'endReason', 'endedAt', 'standings'])
           && request.resource.data.number == get(/databases/$(database)/documents/groups/$(groupId)).data.get('seasonNumber', 0)
@@ -83,7 +108,7 @@ service cloud.firestore {
 
       // A permanent, immutable receipt makes repeated completion requests idempotent.
       match /completedGames/{gameId} {
-        allow read: if request.auth != null;
+        allow read: if isMember(groupId);
         allow create: if request.auth != null && isGroupAdmin(groupId)
           && request.resource.data.groupId == groupId
           && request.resource.data.gameId == gameId
@@ -113,40 +138,63 @@ service cloud.firestore {
       return g.get('treasuryUserId', null) == request.auth.uid;
     }
 
-    // Games collection — any member can update (RSVP, team changes); only group admins can delete
+    // Games — members plan and play (RSVP, teams, settings); only admins delete.
+    // A game can never move to another group.
     match /games/{gameId} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null;
-      allow update: if request.auth != null;
-      allow delete: if request.auth != null && isGroupAdmin(resource.data.groupId);
+      // resource == null: reading a deleted game returns "not found", not "denied".
+      allow read: if signedIn() && (resource == null || isMember(resource.data.groupId));
+      allow create: if isMember(request.resource.data.groupId);
+      allow update: if isMember(resource.data.groupId)
+        && request.resource.data.groupId == resource.data.groupId;
+      allow delete: if signedIn() && isGroupAdmin(resource.data.groupId);
     }
 
-    // Invites collection
+    // Invites — anyone signed in can open one by its code (that's how joining works);
+    // members create them and see their group's list.
     match /invites/{inviteId} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null;
-      allow update: if request.auth != null;
-      allow delete: if request.auth != null
+      allow get: if signedIn();
+      allow list: if isMember(resource.data.groupId);
+      allow create: if isMember(request.resource.data.groupId)
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.active == true;
+      allow update: if signedIn()
+        && (request.auth.uid == resource.data.createdBy || isGroupAdmin(resource.data.groupId))
+        && changesOnly(['active']);
+      allow delete: if signedIn()
         && request.auth.uid == resource.data.createdBy;
     }
 
-    // Game debts collection — any member can update (mark paid); group admins and the
-    // group treasury can delete (treasury manages debts end-to-end)
+    // Game debts — created at game completion by an admin (or the treasury);
+    // members can update so they can mark their own debt paid from Payments.
+    // Admins and the treasury delete.
     match /gameDebts/{debtId} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null;
-      allow update: if request.auth != null;
-      allow delete: if request.auth != null
+      allow read: if isMember(resource.data.groupId);
+      allow create: if signedIn()
+        && (isGroupAdmin(request.resource.data.groupId) || isGroupTreasury(request.resource.data.groupId));
+      allow update: if isMember(resource.data.groupId)
+        && request.resource.data.groupId == resource.data.groupId;
+      allow delete: if signedIn()
         && (isGroupAdmin(resource.data.groupId) || isGroupTreasury(resource.data.groupId));
     }
 
-    // Notifications collection
+    // Notifications — the sender must be you, a member of the group, and every
+    // recipient must be in that group. Each one triggers a push (functions/index.js).
     match /notifications/{notifId} {
-      allow read: if request.auth != null
+      allow read: if signedIn()
         && request.auth.uid in resource.data.recipientIds;
-      allow create: if request.auth != null;
-      allow update: if request.auth != null
-        && request.auth.uid in resource.data.recipientIds;
+      allow create: if isMember(request.resource.data.groupId)
+        && request.resource.data.keys().hasOnly(['type', 'groupId', 'gameId', 'senderName', 'senderId', 'recipientIds', 'data', 'createdAt'])
+        && request.resource.data.senderId == request.auth.uid
+        && request.resource.data.type in ['game_created', 'game_cancelled', 'player_in', 'player_out', 'game_confirmed', 'game_needs_players']
+        && request.resource.data.recipientIds is list
+        && request.resource.data.recipientIds.size() > 0
+        && request.resource.data.recipientIds.size() <= 50
+        && groupData(request.resource.data.groupId).get('memberUserIds', []).hasAll(request.resource.data.recipientIds);
+      // Recipients may only set their own read flag.
+      allow update: if signedIn()
+        && request.auth.uid in resource.data.recipientIds
+        && changesOnly(['readBy'])
+        && request.resource.data.readBy.diff(resource.data.get('readBy', {})).affectedKeys().hasOnly([request.auth.uid]);
       allow delete: if false;
     }
 

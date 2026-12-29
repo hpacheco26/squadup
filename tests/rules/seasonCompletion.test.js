@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { collection, doc, getDoc, getDocs, setDoc, updateDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore';
 import { getTestEnv } from './helpers';
 
 let testDb;
@@ -73,19 +73,19 @@ describe('season completion transactions', () => {
         expect(archive.standings[0]).toMatchObject({ id: 'a', rank: 3, wins: 3 });
         expect(archive.gamesPlayed).toBe(5);
         expect((await getDoc(doc(testDb, 'games/game1'))).exists()).toBe(false);
-        const games = await getDocs(collection(testDb, 'games'));
+        const games = await getDocs(query(collection(testDb, 'games'), where('groupId', '==', 'g1')));
         expect(games.size).toBe(1);
         expect(games.docs[0].id).toBe(group.activeGameId);
-        expect((await getDocs(collection(testDb, 'gameDebts'))).size).toBe(1);
+        expect((await getDocs(query(collection(testDb, 'gameDebts'), where('groupId', '==', 'g1')))).size).toBe(1);
         await GameService.completeGame('g1', 'game1', score, 'admin-uid');
-        expect((await getDocs(collection(testDb, 'games'))).size).toBe(1);
+        expect((await getDocs(query(collection(testDb, 'games'), where('groupId', '==', 'g1')))).size).toBe(1);
     });
 
     it('does not delete the fixture or change ranks on a failed result', async () => {
         await expect(GameService.completeGame('g1', 'game1', { team1Goals: -1, team2Goals: 0 }, 'admin-uid')).rejects.toThrow();
         expect((await getDoc(doc(testDb, 'games/game1'))).exists()).toBe(true);
         expect((await getDoc(doc(testDb, 'groups/g1'))).data().seasonGamesPlayed).toBe(4);
-        expect((await getDocs(collection(testDb, 'gameDebts'))).empty).toBe(true);
+        expect((await getDocs(query(collection(testDb, 'gameDebts'), where('groupId', '==', 'g1')))).empty).toBe(true);
     });
 
     it('allows manual ending with a planned fixture and preserves it unchanged', async () => {
@@ -132,6 +132,6 @@ describe('season completion transactions', () => {
         const game = { groupId: 'g1', status: 'open' };
         const results = await Promise.allSettled([GameService.createGame(game), GameService.createGame(game)]);
         expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
-        expect((await getDocs(collection(testDb, 'games'))).size).toBe(1);
+        expect((await getDocs(query(collection(testDb, 'games'), where('groupId', '==', 'g1')))).size).toBe(1);
     });
 });
