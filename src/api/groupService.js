@@ -1,6 +1,7 @@
 import { db } from '../config/firebase';
-import { collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, query, where, onSnapshot, runTransaction } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocFromServer, getDocs, setDoc, updateDoc, deleteDoc, query, where, onSnapshot, runTransaction, FieldPath } from 'firebase/firestore';
 import { withSeasonDefaults, MIN_GAMES_PER_SEASON, MAX_GAMES_PER_SEASON } from '../utils/seasons';
+import { buildGroupLeave, stripPlayerFromGame } from '../utils/playerRemoval';
 
 const groupsRef = collection(db, 'groups');
 const allowedCreatorsRef = doc(db, 'config', 'allowedCreators');
@@ -88,6 +89,39 @@ const GroupService = {
         }
         await updateDoc(doc(db, 'groups', id), normalized);
         return normalized;
+    },
+
+    /**
+     * A member leaves on their own. One transaction removes them from the roster
+     * and from open games (so they are not charged for them), and flags their
+     * unpaid debts so the group still sees who owes. Past debts are never erased.
+     */
+    leaveGroup: async (id, uid) => {
+        const inGroup = (name) => getDocs(query(collection(db, name), where('groupId', '==', id)));
+        const [games, debts] = await Promise.all([inGroup('games'), inGroup('gameDebts')]);
+        const groupRef = doc(db, 'groups', id);
+        await runTransaction(db, async transaction => {
+            const [groupSnap, gameSnaps, debtSnaps] = await Promise.all([
+                transaction.get(groupRef),
+                Promise.all(games.docs.map(d => transaction.get(d.ref))),
+                Promise.all(debts.docs.map(d => transaction.get(d.ref))),
+            ]);
+            const leave = groupSnap.exists() && buildGroupLeave(groupSnap.data(), uid);
+            if (!leave) throw new Error('NOT_A_MEMBER');
+            const playerId = leave.player.id;
+            for (const snap of gameSnaps) {
+                const changes = snap.exists() && stripPlayerFromGame(snap.data(), playerId);
+                if (changes) transaction.update(snap.ref, changes);
+            }
+            for (const snap of debtSnaps) {
+                const entry = snap.exists() && snap.data().debts?.[playerId];
+                if (entry && !entry.paid) transaction.update(snap.ref, new FieldPath('debts', playerId, 'left'), true);
+            }
+            transaction.update(groupRef, leave.fields);
+        });
+        // The local copy still has them as a member, so "my groups" would briefly bring
+        // the group back and listen to games they can no longer read. Refresh it now.
+        await getDocFromServer(groupRef).catch(() => {});
     },
 
     deleteGroup: async (id) => {

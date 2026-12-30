@@ -19,7 +19,8 @@ const GameList = () => {
   const { t } = useLanguageStore();
 
   useEffect(() => {
-    if (user && groups && groups.length > 0) {
+    // An empty list matters too: it clears the games after leaving your only group.
+    if (user && groups) {
       console.log('[GameList] useEffect subscribing to upcoming, groups:', groups.map(g => g.id));
       const unsub = subscribeToUpcomingGames(groups);
       return unsub;

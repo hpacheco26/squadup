@@ -300,6 +300,14 @@ const useGroupStore = create(
                 }
             },
 
+            // 🔹 The signed-in member leaves. Unlike removePlayer, unpaid debts stay.
+            leaveGroup: async (groupId) => {
+                const uid = useAuthStore.getState().user?.uid;
+                if (!groupId || !uid) throw new Error('AUTH_REQUIRED');
+                await GroupService.leaveGroup(groupId, uid);
+                set(state => ({ groups: state.groups.filter(g => g.id !== groupId) }));
+            },
+
             // 🔹 Remove a player from the group and every group-scoped collection:
             // roster (plus adminIds/treasury references), all of the group's games
             // (attendance, teams, payments — including guests they added), and all

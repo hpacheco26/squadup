@@ -227,6 +227,7 @@ function SquadSettingsPage() {
                                 <SettingsRow
                                     key={p.id}
                                     label={`${p.firstName} ${p.lastName?.[0] ? `${p.lastName[0]}.` : ''}`}
+                                    sublabel={p.left ? t('leftTheGroup') : undefined}
                                     icon={AlertCircle}
                                     danger
                                     chevron={false}
@@ -414,7 +415,7 @@ function SquadSettingsPage() {
                         label={s.isAdmin ? t('deleteGroup') : t('leaveGroup')}
                         icon={s.isAdmin ? Trash2 : LogOut}
                         danger
-                        onClick={() => setConfirmOpen(true)}
+                        onClick={() => { s.setLeaveError(false); setConfirmOpen(true); }}
                         last
                     />
                 </SettingsGroup>
@@ -513,16 +514,30 @@ function SquadSettingsPage() {
             <ConfirmSheet
                 open={confirmOpen}
                 onClose={() => setConfirmOpen(false)}
+                busy={s.leaveBusy}
                 onConfirm={() => {
+                    // Leaving keeps the sheet open until it is saved, so a failure is visible.
+                    if (!s.isAdmin) { s.handleLeaveGroup(); return; }
                     setConfirmOpen(false);
-                    if (s.isAdmin) s.handleDeleteGroup(); else s.handleLeaveGroup();
+                    s.handleDeleteGroup();
                 }}
                 title={s.isAdmin
                     ? (t('deleteGroupConfirmTitle') || 'Delete this group?')
                     : (t('leaveGroupConfirmTitle') || 'Leave this group?')}
                 confirmLabel={s.isAdmin ? t('deleteGroup') : t('leaveGroup')}
                 cancelLabel={t('cancel') || 'Cancel'}
-            />
+            >
+                {!s.isAdmin && s.myDebt > 0 && (
+                    <p style={{ fontSize: '0.9rem', color: 'var(--c-text)', margin: '0 0 12px', lineHeight: 1.5 }}>
+                        {t('leaveGroupDebtNote', { amount: `€${s.myDebt.toFixed(2)}` })}
+                    </p>
+                )}
+                {s.leaveError && (
+                    <p role="alert" style={{ fontSize: '0.85rem', color: 'var(--c-danger)', margin: '0 0 12px' }}>
+                        {t('leaveGroupError')}
+                    </p>
+                )}
+            </ConfirmSheet>
 
             <BottomSheet open={endConfirmOpen} onClose={() => !endBusy && setEndConfirmOpen(false)} title={t('endSeasonTitle')}>
                 <p style={{ fontSize: '0.9rem', color: 'var(--c-text)', margin: '0 0 8px', lineHeight: 1.5 }}>

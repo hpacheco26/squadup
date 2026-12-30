@@ -2,8 +2,10 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import useGroupStore from '../store/groupStore';
 import useAuthStore from '../store/authStore';
+import useGameStore from '../store/gameStore';
 import GameDebtService from '../api/gameDebtService';
 import PlayerService from '../api/playerService';
+import { formerDebtors } from '../utils/playerRemoval';
 
 /**
  * Shared logic for SquadSettings layout variants.
@@ -12,7 +14,7 @@ import PlayerService from '../api/playerService';
 export default function useSquadSettings() {
     const { id } = useParams();
     const navigate = useNavigate();
-    const { group, subscribeToGroup, updateGroup, deleteGroup, removePlayer, adjustSavings } = useGroupStore();
+    const { group, subscribeToGroup, updateGroup, deleteGroup, leaveGroup, removePlayer, adjustSavings } = useGroupStore();
     const { user } = useAuthStore();
 
     const [groupName, setGroupName] = useState('');
@@ -23,19 +25,33 @@ export default function useSquadSettings() {
     const [savingsAmount, setSavingsAmount] = useState('');
     const [savingsBusy, setSavingsBusy] = useState(false);
     const [savingsError, setSavingsError] = useState('');
+    const [leaveBusy, setLeaveBusy] = useState(false);
+    const [leaveError, setLeaveError] = useState(false);
     const [isPlayerModalOpen, setIsPlayerModalOpen] = useState(false);
     const saveTimerRef = useRef(null);
     const phoneSaveTimerRef = useRef(null);
     const fetchedEmailsRef = useRef(new Set());
+    const leftGroupRef = useRef(false);
+    const unsubDebtsRef = useRef(null);
 
     const isAdmin = group?.adminIds?.includes(user?.uid) || group?.adminId === user?.uid;
     const currentAdminIds = group?.adminIds || (group?.adminId ? [group.adminId] : []);
 
     useEffect(() => {
         const unsubGroup = subscribeToGroup(id);
-        const unsubDebts = GameDebtService.subscribeToGameDebtsByGroup(id, setGameDebts);
-        return () => { unsubGroup(); unsubDebts(); };
+        unsubDebtsRef.current = GameDebtService.subscribeToGameDebtsByGroup(id, setGameDebts);
+        return () => { unsubGroup(); unsubDebtsRef.current?.(); };
     }, [id, subscribeToGroup]);
+
+    // After leaving, point the app at another group instead. Done as the page closes:
+    // while its URL is still open, NavBar would select the group again.
+    useEffect(() => () => {
+        if (!leftGroupRef.current) return;
+        const { groups } = useGroupStore.getState();
+        useAuthStore.getState().setSelectedGroupId(groups[0]?.id || null);
+        useGroupStore.setState({ group: null, myPlayer: null });
+        useGameStore.setState({ game: null, games: [] });
+    }, []);
 
     useEffect(() => {
         if (group?.name) setGroupName(group.name);
@@ -125,11 +141,26 @@ export default function useSquadSettings() {
         }
     };
 
-    const handleLeaveGroup = () => {
-        if (!group || !user) return;
-        const updatedPlayers = (group.players ?? []).filter(p => p.userId !== user.uid);
-        updateGroup(group.id, { ...group, players: updatedPlayers });
-        navigate('/');
+    const handleLeaveGroup = async () => {
+        if (!group || !user || leaveBusy) return;
+        setLeaveBusy(true);
+        setLeaveError(false);
+        // Access ends the moment this is saved. Stop listening first: a listener the
+        // server rejects while it is being closed can crash the Firestore client.
+        unsubDebtsRef.current?.();
+        useGameStore.getState().unsubscribeGames();
+        try {
+            await leaveGroup(group.id);
+            leftGroupRef.current = true;
+            navigate('/');
+        } catch (error) {
+            console.error('[useSquadSettings] Failed to leave group:', error);
+            setLeaveError(true);
+            unsubDebtsRef.current = GameDebtService.subscribeToGameDebtsByGroup(id, setGameDebts);
+            useGameStore.getState().subscribeToGamesByGroup(id);
+        } finally {
+            setLeaveBusy(false);
+        }
     };
 
     const handleAddPlayer = (newPlayer) => {
@@ -182,8 +213,10 @@ export default function useSquadSettings() {
             if (!info.paid) playerDebtMap[playerId] = (playerDebtMap[playerId] || 0) + (info.amount || 0);
         });
     });
-    const playersWithDebt = (group?.players ?? []).filter(p => (playerDebtMap[p.id] || 0) > 0);
+    const playersWithDebt = [...(group?.players ?? []), ...formerDebtors(gameDebts, group?.players)].filter(p => (playerDebtMap[p.id] || 0) > 0);
     const totalDebt = playersWithDebt.reduce((sum, p) => sum + (playerDebtMap[p.id] || 0), 0);
+    const myPlayerId = (group?.players ?? []).find(p => p.userId && p.userId === user?.uid)?.id;
+    const myDebt = playerDebtMap[myPlayerId] || 0;
     const savingsBalance = Number(group?.savingsBalance) || 0;
 
     const handleClearDebt = async (playerId) => {
@@ -206,7 +239,7 @@ export default function useSquadSettings() {
         // handlers
         handleGroupNameChange, handleUpdateGroup,
         handleTreasuryPlayerChange, handleTreasuryPhoneChange,
-        handleDeleteGroup, handleLeaveGroup,
+        handleDeleteGroup, handleLeaveGroup, leaveBusy, leaveError, setLeaveError, myDebt,
         handleAddPlayer, handleRemovePlayer, handleToggleAdmin,
         // savings
         savingsBalance,
