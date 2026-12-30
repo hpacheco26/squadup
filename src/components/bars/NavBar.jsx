@@ -21,7 +21,7 @@ const NavItem = ({ icon, label, active, onClick }) => (
             alignItems: 'center',
             gap: '1px',
             padding: '2px 4px',
-            color: active ? '#ffffff' : '#94a3b8',
+            color: active ? '#98d9c8' : '#b3c4cc',
             flex: 1,
             minWidth: 0,
             position: 'relative',
@@ -36,14 +36,14 @@ const NavItem = ({ icon, label, active, onClick }) => (
                 width: 32,
                 height: 24,
                 borderRadius: 12,
-                background: active ? 'rgba(91, 123, 179, 0.28)' : 'transparent',
+                background: active ? 'rgba(152, 217, 200, 0.16)' : 'transparent',
                 position: 'relative',
                 transition: 'background 0.15s',
             }}
         >
             {icon}
         </span>
-        <span style={{ fontSize: '0.6rem', fontWeight: 500 }}>{label}</span>
+        <span style={{ fontSize: '0.6rem', fontWeight: active ? 700 : 500 }}>{label}</span>
     </button>
 );
 

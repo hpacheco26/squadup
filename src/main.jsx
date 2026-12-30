@@ -3,7 +3,6 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
-import { StatusBar, Style } from '@capacitor/status-bar';
 import * as Sentry from '@sentry/react';
 import App from './App.jsx';
 import ErrorFallback from './components/ErrorFallback.jsx';
@@ -61,10 +60,6 @@ useAuthStore.getState().initializeAuth();
 
 // Native platform setup
 if (Capacitor.isNativePlatform()) {
-  // Style the status bar
-  StatusBar.setStyle({ style: Style.Light }).catch(() => {});
-  StatusBar.setBackgroundColor({ color: '#125669' }).catch(() => {});
-
   // Handle hardware back button on Android
   CapApp.addListener('backButton', ({ canGoBack }) => {
     if (canGoBack) {

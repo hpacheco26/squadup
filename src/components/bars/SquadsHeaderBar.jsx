@@ -47,8 +47,8 @@ const styles = {
         justifyContent: 'space-between',
         alignItems: 'center',
         padding: '10px',
-        backgroundColor: '#ffffff',
-        borderBottom: '1px solid #e2e8f0',
+        backgroundColor: 'var(--c-surface)',
+        borderBottom: '1px solid var(--c-border)',
     },
     title: {
         fontSize: '1.5rem',
@@ -59,7 +59,7 @@ const styles = {
         border: 'none',
         cursor: 'pointer',
         padding: '5px',
-        color: '#6b7280',
+        color: 'var(--c-text-secondary)',
     }
 };
 

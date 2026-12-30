@@ -1,131 +1,177 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ChevronLeft, Eye, EyeOff, Lock, Mail } from 'lucide-react';
+import { FcGoogle } from 'react-icons/fc';
+import BrandLogo from '../components/BrandLogo';
 import useAuthStore from '../store/authStore';
 import useLanguageStore from '../store/languageStore';
-import { FaGoogle } from 'react-icons/fa';
-import { Mail, Lock, Eye, EyeOff } from 'lucide-react';
-import logo from '../assets/logo.png';
+import styles from './LoginPage.module.css';
+
+// Closing Google's window is a choice, not a failure.
+const CANCELLED = ['auth/popup-closed-by-user', 'auth/cancelled-popup-request'];
 
 const LoginPage = () => {
-    const { login, loginWithGoogle } = useAuthStore();
-    const { t } = useLanguageStore();
+    const { login, loginWithGoogle, sendPasswordReset } = useAuthStore();
+    const { t, lang } = useLanguageStore();
+    const navigate = useNavigate();
+    const [step, setStep] = useState('start'); // start | email | reset
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
-    const [showPassword, setShowPassword] = useState(false);
-    const navigate = useNavigate();
+    const [linkSent, setLinkSent] = useState(false);
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
+    const goTo = (next) => {
+        setError('');
+        setLinkSent(false);
+        setStep(next);
+    };
+
+    const run = async (action, messageFor) => {
         setLoading(true);
         setError('');
-
         try {
-            await login(email, password);
-            const returnTo = sessionStorage.getItem('returnTo');
-            sessionStorage.removeItem('returnTo');
-            navigate(returnTo || '/'); // Redirect to saved page or homepage
+            await action();
         } catch (err) {
-            setError(t('invalidCredentials'));
+            setError(messageFor(err?.code));
         } finally {
             setLoading(false);
         }
     };
 
-    const handleGoogleLogin = async () => {
-        setLoading(true);
-        try {
-            await loginWithGoogle();
-            const returnTo = sessionStorage.getItem('returnTo');
-            sessionStorage.removeItem('returnTo');
-            navigate(returnTo || '/'); // Redirect after Google login
-        } catch (err) {
-            setError('Google login failed');
-        } finally {
-            setLoading(false);
-        }
+    const enterApp = () => {
+        const returnTo = sessionStorage.getItem('returnTo');
+        sessionStorage.removeItem('returnTo');
+        navigate(returnTo || '/');
     };
 
-    return (
-        <div className="container is-fluid" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100%' }}>
-            <div className="columns is-centered" style={{ width: '100%' }}>
-                <div className="column is-half">
-                    <div className="box" style={{ background: 'var(--c-surface)', border: '1px solid var(--c-border)' }}>
-                        <div style={{ textAlign: 'center', marginBottom: '16px' }}>
-                            <img src={logo} alt="SquadUp" className="logo-themed" style={{ height: '48px' }} />
-                        </div>
-                        {error && <p className="has-text-danger" style={{ marginBottom: 12 }}>{error}</p>}
-                        <form onSubmit={handleSubmit}>
-                            <div style={{ marginBottom: 16 }}>
-                                <label className="auth-label">{t('email')}</label>
-                                <div className="auth-field">
-                                    <span className="auth-field-icon"><Mail size={16} /></span>
-                                    <input
-                                        className="auth-input"
-                                        type="email"
-                                        placeholder={t('email')}
-                                        value={email}
-                                        onChange={(e) => setEmail(e.target.value)}
-                                        required
-                                    />
-                                </div>
-                            </div>
-                            <div style={{ marginBottom: 20 }}>
-                                <label className="auth-label">{t('password')}</label>
-                                <div className="auth-field">
-                                    <span className="auth-field-icon"><Lock size={16} /></span>
-                                    <input
-                                        className="auth-input has-toggle"
-                                        type={showPassword ? 'text' : 'password'}
-                                        placeholder={t('password')}
-                                        value={password}
-                                        onChange={(e) => setPassword(e.target.value)}
-                                        required
-                                    />
-                                    <button type="button" className="auth-field-toggle" onClick={() => setShowPassword(v => !v)}>
-                                        {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                                    </button>
-                                </div>
-                            </div>
-                            <div className="field">
-                                <div className="control">
-                                    <button
-                                        className={`button is-fullwidth btn-primary ${loading ? 'is-loading' : ''}`}
-                                        type="submit"
-                                        disabled={loading}
-                                        style={{ background: 'var(--c-primary)', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer' }}
-                                    >
-                                        {t('login')}
-                                    </button>
-                                </div>
-                            </div>
-                        </form>
+    const handleGoogle = () => run(
+        async () => { await loginWithGoogle(); enterApp(); },
+        (code) => (CANCELLED.includes(code) ? '' : t('googleSignInFailed')),
+    );
 
-                        {/* Google Login Button */}
-                        <div className="field mt-4">
-                            <div className="control">
-                                <button
-                                    className="button is-fullwidth"
-                                    onClick={handleGoogleLogin}
-                                    disabled={loading}
-                                    style={{ cursor: 'pointer', background: 'var(--c-surface-alt)', color: 'var(--c-text)', border: '1px solid var(--c-border)' }}
-                                >
-                                    <span className="icon">
-                                        <FaGoogle />
-                                    </span>
-                                    <span>{t('loginWithGoogle')}</span>
-                                </button>
-                            </div>
-                        </div>
+    const handleLogin = (e) => {
+        e.preventDefault();
+        run(async () => { await login(email, password); enterApp(); }, () => t('invalidCredentials'));
+    };
 
-                        <p className="has-text-centered">
-                            {t('noAccount')} <a href="/signup">{t('signUpLink')}</a>
-                        </p>
-                    </div>
-                </div>
+    const handleReset = (e) => {
+        e.preventDefault();
+        run(
+            async () => { await sendPasswordReset(email, lang); setLinkSent(true); },
+            (code) => t(code === 'auth/invalid-email' ? 'invalidEmail' : 'resetLinkFailed'),
+        );
+    };
+
+    const errorMessage = error && <p role="alert" className={styles.error}>{error}</p>;
+
+    const emailField = (
+        <div>
+            <label className={styles.label} htmlFor="login-email">{t('email')}</label>
+            <div className={styles.field}>
+                <Mail size={18} aria-hidden="true" />
+                <input
+                    id="login-email"
+                    type="email"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                />
             </div>
         </div>
+    );
+
+    const signUp = (
+        <p className={styles.signUp}>
+            {t('noAccount')} <Link to="/signup">{t('signUpLink')}</Link>
+        </p>
+    );
+
+    if (step === 'start') {
+        return (
+            <main className={styles.page}>
+                <div className={styles.hero}>
+                    <BrandLogo variant="mark" height={162} />
+                    <h1><BrandLogo height={42} /></h1>
+                </div>
+                <div className={styles.stack}>
+                    {errorMessage}
+                    <button type="button" className={styles.primary} onClick={handleGoogle} disabled={loading}>
+                        <span className={styles.google}><FcGoogle size={20} aria-hidden="true" /></span>
+                        {t('continueWithGoogle')}
+                    </button>
+                    <button type="button" className={styles.secondary} onClick={() => goTo('email')} disabled={loading}>
+                        <Mail size={18} aria-hidden="true" />
+                        {t('continueWithEmail')}
+                    </button>
+                </div>
+                {signUp}
+            </main>
+        );
+    }
+
+    const isReset = step === 'reset';
+
+    return (
+        <main className={styles.page}>
+            <div className={styles.topBar}>
+                <button type="button" className={styles.back} onClick={() => goTo(isReset ? 'email' : 'start')} aria-label={t('goBack')}>
+                    <ChevronLeft size={26} aria-hidden="true" />
+                </button>
+                <BrandLogo height={24} />
+            </div>
+            <h1 className={styles.title}>{t(isReset ? 'resetPasswordTitle' : 'loginWithEmail')}</h1>
+
+            {isReset && linkSent && (
+                <div className={styles.stack}>
+                    <p role="status" className={styles.hint}>{t('resetLinkSent', { email })}</p>
+                    <button type="button" className={styles.primary} onClick={() => goTo('email')}>{t('backToLogin')}</button>
+                </div>
+            )}
+
+            {isReset && !linkSent && (
+                <form className={styles.stack} onSubmit={handleReset}>
+                    <p className={styles.hint}>{t('resetPasswordHint')}</p>
+                    {errorMessage}
+                    {emailField}
+                    <button type="submit" className={styles.primary} disabled={loading}>{t('sendResetLink')}</button>
+                </form>
+            )}
+
+            {!isReset && (
+                <form className={styles.stack} onSubmit={handleLogin}>
+                    {errorMessage}
+                    {emailField}
+                    <div>
+                        <label className={styles.label} htmlFor="login-password">{t('password')}</label>
+                        <div className={styles.field}>
+                            <Lock size={18} aria-hidden="true" />
+                            <input
+                                id="login-password"
+                                type={showPassword ? 'text' : 'password'}
+                                autoComplete="current-password"
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                required
+                            />
+                            <button
+                                type="button"
+                                className={styles.toggle}
+                                onClick={() => setShowPassword((v) => !v)}
+                                aria-label={t(showPassword ? 'hidePassword' : 'showPassword')}
+                            >
+                                {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                            </button>
+                        </div>
+                        <button type="button" className={styles.forgot} onClick={() => goTo('reset')}>{t('forgotPassword')}</button>
+                    </div>
+                    <button type="submit" className={styles.primary} disabled={loading}>{t('login')}</button>
+                </form>
+            )}
+            {!isReset && signUp}
+        </main>
     );
 };
 

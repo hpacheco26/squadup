@@ -73,7 +73,7 @@ const RankList = () => {
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '40px 20px' }}>
-          <p style={{ color: '#94a3b8', fontSize: '0.95rem', marginBottom: '8px' }}>{t('noGroupsYet')}</p>
+          <p style={{ color: 'var(--c-text-muted)', fontSize: '0.95rem', marginBottom: '8px' }}>{t('noGroupsYet')}</p>
           {canCreate && (
             <>
               <button

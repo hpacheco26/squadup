@@ -1,6 +1,6 @@
 {
   "appId": "com.squadup.app",
-  "appName": "SquadUp",
+  "appName": "Swipe In",
   "webDir": "dist",
   "server": {
     "androidScheme": "https"
@@ -9,12 +9,12 @@
     "SplashScreen": {
       "launchAutoHide": true,
       "androidSplashResourceName": "splash",
-      "backgroundColor": "#5b7bb3",
+      "backgroundColor": "#0d1f2b",
       "showSpinner": false
     },
     "StatusBar": {
-      "style": "LIGHT",
-      "backgroundColor": "#5b7bb3"
+      "style": "DARK",
+      "backgroundColor": "#0d1f2b"
     }
   }
 }

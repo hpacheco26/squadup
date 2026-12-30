@@ -46,7 +46,7 @@ const InvitationBar = ({ inCount, outCount, invitedCount, maxPlayers, t, showHea
           display: 'flex', alignItems: 'stretch',
           height: '22px', borderRadius: '8px',
           overflow: 'hidden',
-          background: '#eef0f4',
+          background: 'var(--c-surface-hover)',
         }}
       >
         {segments.map((s) => {
@@ -60,11 +60,11 @@ const InvitationBar = ({ inCount, outCount, invitedCount, maxPlayers, t, showHea
                 minWidth: '36px',
                 background: colors.solid,
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px',
-                color: '#fff', fontSize: '0.72rem', fontWeight: 500,
+                color: '#0d1f2b', fontSize: '0.72rem', fontWeight: 700,
                 transition: 'flex-grow 0.3s ease',
               }}
             >
-              <s.Icon size={11} color="#fff" strokeWidth={1.75} />
+              <s.Icon size={11} color="#0d1f2b" strokeWidth={1.75} />
               <span>{s.value}</span>
             </div>
           );

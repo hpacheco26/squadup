@@ -8,7 +8,7 @@ const RankPage = () => {
   const navigate = useNavigate();
   const { t } = useLanguageStore();
 
-  if (!myPlayer) return <p style={{ textAlign: 'center', padding: '40px', color: '#94a3b8' }}>{t('loading')}</p>;
+  if (!myPlayer) return <p style={{ textAlign: 'center', padding: '40px', color: 'var(--c-text-muted)' }}>{t('loading')}</p>;
 
   const rank = myPlayer.rank ?? 0;
   const stats = myPlayer.stats || {};
@@ -40,7 +40,7 @@ const RankPage = () => {
             borderRadius: '12px',
             border: 'none',
             background: 'var(--c-primary)',
-            color: '#fff',
+            color: 'var(--c-on-primary)',
             fontSize: '1rem',
             fontWeight: 'bold',
             letterSpacing: '0.5px',

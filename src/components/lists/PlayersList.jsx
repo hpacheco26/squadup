@@ -23,7 +23,7 @@ const PlayersList = ({ players, leftSwipe, rightSwipe, statusLabel, rightActionT
             ) : (
                 <>
                     {statusLabel === '?' && (
-                        <p style={{ textAlign: 'center', fontSize: '0.7rem', color: '#94a3b8', marginBottom: '4px' }}>{t('slideToConfirm')}</p>
+                        <p style={{ textAlign: 'center', fontSize: '0.7rem', color: 'var(--c-text-muted)', marginBottom: '4px' }}>{t('slideToConfirm')}</p>
                     )}
                     {players.map(player => {
                         const swipeable = canSwipe(player);

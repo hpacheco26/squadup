@@ -66,12 +66,12 @@ export const SettingsToggle = ({ value, onChange }) => (
         onClick={(e) => { e.stopPropagation(); onChange(!value); }}
         style={{
             width: 44, height: 24, borderRadius: 12, border: 'none',
-            background: value ? 'var(--c-primary)' : '#cbd5e1',
+            background: value ? 'var(--c-primary)' : 'var(--c-border-strong)',
             position: 'relative', transition: 'background 0.2s', cursor: 'pointer', flexShrink: 0,
         }}
     >
         <span style={{
-            display: 'block', width: 18, height: 18, borderRadius: '50%', background: '#fff',
+            display: 'block', width: 18, height: 18, borderRadius: '50%', background: value ? 'var(--c-on-primary)' : '#fff',
             position: 'absolute', top: 3, transition: 'left 0.2s',
             left: value ? 23 : 3,
         }} />

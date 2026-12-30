@@ -1,6 +1,6 @@
 # Invite Flows
 
-SquadUp has two distinct invite mechanisms.
+Swipe In has two distinct invite mechanisms.
 
 ## 1. Group invite codes
 - 8-char alphanumeric (alphabet excludes `0 1 I O l`).
@@ -12,7 +12,7 @@ SquadUp has two distinct invite mechanisms.
 
 ## 2. Game share links (public)
 - Format: `https://squadupv2.web.app/game-invite/{gameId}`.
-- Recipient lands on [GameInvitePage.jsx](../src/pages/GameInvitePage.jsx) without needing a SquadUp account — `signInAnonymously` is used for read access.
+- Recipient lands on [GameInvitePage.jsx](../src/pages/GameInvitePage.jsx) without needing a Swipe In account — `signInAnonymously` is used for read access.
 - Guests can swipe IN as guests; their response is deduplicated via `localStorage`.
 - Anonymous accounts are reaped after 24h by the `cleanupAnonymousUsers` Cloud Function.
 

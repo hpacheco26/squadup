@@ -54,7 +54,7 @@ function formatNotification(data) {
       };
     default:
       return {
-        title: "SquadUp",
+        title: "Swipe In",
         body: "You have a new notification",
       };
   }

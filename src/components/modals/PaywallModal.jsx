@@ -57,7 +57,7 @@ export default function PaywallModal({ isOpen, onClose, onSuccess }) {
                             width: '100%',
                             padding: '12px',
                             background: 'var(--c-primary)',
-                            color: '#fff',
+                            color: 'var(--c-on-primary)',
                             border: 'none',
                             borderRadius: '10px',
                             fontWeight: 700,

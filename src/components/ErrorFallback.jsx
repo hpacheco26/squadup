@@ -29,7 +29,7 @@ const ErrorFallback = ({ resetError }) => {
                 }}
                 style={{
                     marginTop: 8, padding: '12px 24px', borderRadius: 12, border: 'none',
-                    background: 'var(--c-primary)', color: '#fff', fontSize: '0.95rem', fontWeight: 700,
+                    background: 'var(--c-primary)', color: 'var(--c-on-primary)', fontSize: '0.95rem', fontWeight: 700,
                     cursor: 'pointer',
                 }}
             >

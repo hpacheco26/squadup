@@ -1,4 +1,4 @@
-# SquadUp
+# Swipe In
 
 Sports squad organizer for casual leagues. Create a group, invite players, plan games, swipe IN/OUT, auto-balance teams, track goals, and settle debts — on web, iOS, and Android.
 

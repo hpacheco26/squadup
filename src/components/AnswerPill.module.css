@@ -6,7 +6,8 @@
     --answer-text: #0b3440;
     --pill-bg: #bfdfe8;
     --pill-text: #0f4757;
-    --handle: #125669;
+    --handle: #2f6f6b;
+    --handle-icon: #ffffff;
     position: relative;
     flex-shrink: 0;
     height: 0;
@@ -15,9 +16,10 @@
 }
 
 :global(html.dark) .anchor {
-    --pill-bg: #1f4a58;
-    --pill-text: #d6eef4;
-    --handle: #2391ac;
+    --pill-bg: #24505a;
+    --pill-text: #f4e9d9;
+    --handle: #98d9c8;
+    --handle-icon: #0d1f2b;
 }
 
 .pill {
@@ -123,7 +125,7 @@
     align-items: center;
     justify-content: center;
     background: var(--handle);
-    color: #ffffff;
+    color: var(--handle-icon);
     box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
     pointer-events: none;
     transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1), background 0.2s ease, color 0.2s ease;

@@ -21,6 +21,19 @@ const pt = {
   loginWithGoogle: 'Entrar com Google',
   noAccount: 'Não tens conta?',
   signUpLink: 'Criar conta',
+  continueWithGoogle: 'Continuar com Google',
+  continueWithEmail: 'Continuar com email',
+  loginWithEmail: 'Entrar com email',
+  forgotPassword: 'Esqueceste-te da palavra-passe?',
+  resetPasswordTitle: 'Repor palavra-passe',
+  resetPasswordHint: 'Escreve o teu email e enviamos-te um link para escolheres uma nova palavra-passe.',
+  sendResetLink: 'Enviar link',
+  resetLinkSent: 'Se {email} tiver conta, o link vai a caminho. Vê também a pasta de spam.',
+  resetLinkFailed: 'Não foi possível enviar o link. Tenta novamente.',
+  backToLogin: 'Voltar ao login',
+  showPassword: 'Mostrar palavra-passe',
+  hidePassword: 'Esconder palavra-passe',
+  goBack: 'Voltar',
 
   // Signup
   createAccount: 'Criar Conta',
@@ -199,7 +212,7 @@ const pt = {
   copyLink: 'Copiar Link',
   copied: 'Copiado!',
   or: 'ou',
-  joinSquadMessage: 'Junta-te ao meu grupo "{group}" no SquadUp!',
+  joinSquadMessage: 'Junta-te ao meu grupo "{group}" no Swipe In!',
 
   // Sub Timer Modal
   substitutionTime: 'Hora de Substituição!',
@@ -303,7 +316,7 @@ const pt = {
   addAsGuest: 'Adicionar-me como convidado',
   // Auth gate (game invite)
   signInToRespond: 'Inicia sessão para responder',
-  signInToRespondSubtitle: 'Precisas de uma conta SquadUp para marcar se estás dentro ou fora.',
+  signInToRespondSubtitle: 'Precisas de uma conta Swipe In para marcar se estás dentro ou fora.',
   googleSignInFailed: 'Falha no Google. Tenta novamente.',
   byJoiningYouAgree: 'Ao continuar, aceitas a nossa',
   youBadge: 'tu',
@@ -359,14 +372,14 @@ const pt = {
   deleteAccountError: 'Falha ao apagar conta. Tenta novamente.',
   lastUpdated: 'Última atualização',
   viewSource: 'Fonte',
-  licensesIntro: 'O SquadUp é construído com o seguinte software open source. Estamos gratos aos programadores e comunidades por trás destes projetos.',
+  licensesIntro: 'O Swipe In é construído com o seguinte software open source. Estamos gratos aos programadores e comunidades por trás destes projetos.',
   legal: 'Legal',
   account: 'Conta',
   notifications: 'Notificações',
 
   // Privacy Policy
   ppWhatWeCollectTitle: 'O Que Recolhemos',
-  ppWhatWeCollectBody: 'Recolhemos as seguintes informações quando crias uma conta e usas o SquadUp:\n- Endereço de email e nome (fornecido no registo)\n- Participação em grupos, jogos e resultados\n- Estado de pagamento nos grupos (sem detalhes de pagamento)',
+  ppWhatWeCollectBody: 'Recolhemos as seguintes informações quando crias uma conta e usas o Swipe In:\n- Endereço de email e nome (fornecido no registo)\n- Participação em grupos, jogos e resultados\n- Estado de pagamento nos grupos (sem detalhes de pagamento)',
   ppHowWeUseTitle: 'Como Usamos os Teus Dados',
   ppHowWeUseBody: 'Os teus dados são usados para:\n- Autenticar a tua conta\n- Mostrar o teu perfil aos membros do grupo\n- Organizar jogos, equipas e registar resultados\n- Gerir registos de pagamento nos grupos',
   ppDataStorageTitle: 'Armazenamento de Dados',
@@ -380,17 +393,17 @@ const pt = {
 
   // Terms of Service
   tosAcceptanceTitle: 'Aceitação dos Termos',
-  tosAcceptanceBody: 'Ao usar o SquadUp, concordas com estes Termos de Serviço. Se não concordares, por favor não uses a app.',
+  tosAcceptanceBody: 'Ao usar o Swipe In, concordas com estes Termos de Serviço. Se não concordares, por favor não uses a app.',
   tosUseTitle: 'Uso Aceitável',
-  tosUseBody: 'Concordas em usar o SquadUp apenas para organizar jogos desportivos e atividades de grupo. Não deves usar a app para:\n- Assediar, abusar ou prejudicar outros utilizadores\n- Carregar conteúdo ofensivo ou ilegal\n- Tentar comprometer a segurança da app',
+  tosUseBody: 'Concordas em usar o Swipe In apenas para organizar jogos desportivos e atividades de grupo. Não deves usar a app para:\n- Assediar, abusar ou prejudicar outros utilizadores\n- Carregar conteúdo ofensivo ou ilegal\n- Tentar comprometer a segurança da app',
   tosAccountsTitle: 'Contas',
   tosAccountsBody: 'És responsável por manter a segurança da tua conta. Deves fornecer informações corretas ao criar uma conta. Reservamo-nos o direito de suspender ou apagar contas que violem estes termos.',
   tosContentTitle: 'Conteúdo do Utilizador',
-  tosContentBody: 'Manténs a propriedade do conteúdo que crias (nomes de grupos, nomes de jogadores, etc.). Ao usar a app, concedes ao SquadUp uma licença para armazenar e exibir esse conteúdo conforme necessário para fornecer o serviço.',
+  tosContentBody: 'Manténs a propriedade do conteúdo que crias (nomes de grupos, nomes de jogadores, etc.). Ao usar a app, concedes ao Swipe In uma licença para armazenar e exibir esse conteúdo conforme necessário para fornecer o serviço.',
   tosTerminationTitle: 'Rescisão',
   tosTerminationBody: 'Podes apagar a tua conta a qualquer momento nas definições da app. Podemos também terminar ou suspender o acesso ao serviço por violações destes termos, sem aviso prévio.',
   tosLiabilityTitle: 'Limitação de Responsabilidade',
-  tosLiabilityBody: 'O SquadUp é fornecido "como está" sem garantias de qualquer tipo. Não somos responsáveis por quaisquer danos resultantes do uso da app, incluindo mas não limitado a perda de dados ou interrupções de serviço.',
+  tosLiabilityBody: 'O Swipe In é fornecido "como está" sem garantias de qualquer tipo. Não somos responsáveis por quaisquer danos resultantes do uso da app, incluindo mas não limitado a perda de dados ou interrupções de serviço.',
   tosChangesTitle: 'Alterações aos Termos',
   tosChangesBody: 'Podemos atualizar estes termos periodicamente. O uso continuado da app após alterações constitui aceitação dos novos termos.',
 

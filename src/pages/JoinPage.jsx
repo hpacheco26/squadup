@@ -182,7 +182,7 @@ function JoinPage() {
                 <p style={styles.title}>{t('joinGroup', { group: group?.name })}</p>
                 <p style={styles.subtitle}>{t('areYouOneOfThese')}</p>
 
-                {joinError && <p style={{ color: '#e53e3e', marginBottom: 12 }}>{joinError}</p>}
+                {joinError && <p style={{ color: 'var(--c-danger)', marginBottom: 12 }}>{joinError}</p>}
 
                 {unlinkedPlayers.length > 0 && (
                     <div style={styles.playerList}>
@@ -212,9 +212,9 @@ function JoinPage() {
                     </button>
                 )}
 
-                <div style={{ margin: '16px 0', color: '#94a3b8', fontSize: '0.85rem' }}>— {t('or')} —</div>
+                <div style={{ margin: '16px 0', color: 'var(--c-text-muted)', fontSize: '0.85rem' }}>— {t('or')} —</div>
 
-                <button className="btn-primary" style={{ ...styles.button, background: '#64748b' }} onClick={handleJoinAsNew}>
+                <button className="btn-primary" style={{ ...styles.button, background: 'var(--c-surface-hover)', color: 'var(--c-text)' }} onClick={handleJoinAsNew}>
                     {t('joinAs', { name: [
                         playerData?.firstName || user.displayName?.split(' ')[0] || '',
                         playerData?.lastName  || user.displayName?.split(' ').slice(1).join(' ') || '',
@@ -243,7 +243,7 @@ const styles = {
         padding: '20px',
     },
     card: {
-        background: '#fff',
+        background: 'var(--c-surface)',
         borderRadius: '16px',
         padding: '32px 24px',
         maxWidth: '400px',
@@ -258,12 +258,12 @@ const styles = {
     },
     subtitle: {
         fontSize: '0.95rem',
-        color: '#64748b',
+        color: 'var(--c-text-secondary)',
         marginBottom: '20px',
     },
     message: {
         fontSize: '1rem',
-        color: '#64748b',
+        color: 'var(--c-text-secondary)',
     },
     playerList: {
         display: 'flex',
@@ -277,7 +277,7 @@ const styles = {
         fontSize: '1rem',
         cursor: 'pointer',
         textAlign: 'left',
-        background: '#fff',
+        background: 'var(--c-surface)',
     },
     button: {
         width: '100%',
@@ -285,7 +285,7 @@ const styles = {
         borderRadius: '10px',
         border: 'none',
         background: 'var(--c-primary)',
-        color: '#fff',
+        color: 'var(--c-on-primary)',
         fontSize: '1rem',
         fontWeight: 'bold',
         cursor: 'pointer',

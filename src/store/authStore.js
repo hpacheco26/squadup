@@ -8,6 +8,7 @@ import {
     onAuthStateChanged, 
     GoogleAuthProvider, 
     signInWithPopup,
+    sendPasswordResetEmail,
     deleteUser,
     EmailAuthProvider,
     reauthenticateWithCredential,
@@ -82,6 +83,17 @@ const useAuthStore = create((set) => ({
         set({ user: serialized });
         localStorage.setItem('user', JSON.stringify(serialized));
         await useAuthStore.getState().fetchPlayerData(user.uid, user.email);
+    },
+
+    // 🔹 Email a password-reset link, in the app's language
+    sendPasswordReset: async (email, lang) => {
+        auth.languageCode = lang;
+        try {
+            await sendPasswordResetEmail(auth, email);
+        } catch (error) {
+            // Never reveal whether an email has an account.
+            if (error?.code !== 'auth/user-not-found') throw error;
+        }
     },
 
     // 🔹 Login with Google

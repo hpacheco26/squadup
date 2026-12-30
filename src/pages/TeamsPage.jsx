@@ -383,9 +383,9 @@ const TeamsPage = () => {
         <>
             <style>{`
                 @keyframes card-charge {
-                    0%   { box-shadow: 0 0 0 0 rgba(91,123,179,0);    transform: scale(1);    }
-                    50%  { box-shadow: 0 2px 10px rgba(91,123,179,0.28); transform: scale(1.02); }
-                    100% { box-shadow: 0 4px 18px rgba(91,123,179,0.52); transform: scale(1.04); }
+                    0%   { box-shadow: 0 0 0 0 rgba(9,24,34,0);    transform: scale(1);    }
+                    50%  { box-shadow: 0 2px 10px rgba(9,24,34,0.28); transform: scale(1.02); }
+                    100% { box-shadow: 0 4px 18px rgba(9,24,34,0.52); transform: scale(1.04); }
                 }
                 @keyframes hurricane-swirl {
                     0% {
@@ -472,7 +472,7 @@ const TeamsPage = () => {
                                                     zIndex: 100,
                                                     opacity: 0.88,
                                                     touchAction: 'none',
-                                                    boxShadow: '0 6px 20px rgba(91,123,179,0.45)',
+                                                    boxShadow: '0 6px 20px rgba(9,24,34,0.45)',
                                                     transform: 'scale(1.04)',
                                                 } : getDragShiftStyle(index, 'team1')),
                                             }}
@@ -485,7 +485,7 @@ const TeamsPage = () => {
                                     <div style={{ height: '2px', background: 'var(--c-primary)', borderRadius: '1px', margin: '2px 8px 0' }} />
                                 )}
                                 {displayTeam1.length === 0 && (
-                                    <p style={{ fontSize: '0.72rem', color: '#94a3b8', textAlign: 'center', margin: '8px 0 6px' }}>
+                                    <p style={{ fontSize: '0.72rem', color: 'var(--c-text-muted)', textAlign: 'center', margin: '8px 0 6px' }}>
                                         {t('noPlayersYet')}
                                     </p>
                                 )}
@@ -512,7 +512,7 @@ const TeamsPage = () => {
                                                     zIndex: 100,
                                                     opacity: 0.88,
                                                     touchAction: 'none',
-                                                    boxShadow: '0 6px 20px rgba(91,123,179,0.45)',
+                                                    boxShadow: '0 6px 20px rgba(9,24,34,0.45)',
                                                     transform: 'scale(1.04)',
                                                 } : getDragShiftStyle(index, 'team2')),
                                             }}
@@ -525,7 +525,7 @@ const TeamsPage = () => {
                                     <div style={{ height: '2px', background: 'var(--c-primary)', borderRadius: '1px', margin: '2px 8px 0' }} />
                                 )}
                                 {displayTeam2.length === 0 && (
-                                    <p style={{ fontSize: '0.72rem', color: '#94a3b8', textAlign: 'center', margin: '8px 0 6px' }}>
+                                    <p style={{ fontSize: '0.72rem', color: 'var(--c-text-muted)', textAlign: 'center', margin: '8px 0 6px' }}>
                                         {t('noPlayersYet')}
                                     </p>
                                 )}
@@ -603,11 +603,11 @@ const TeamsPage = () => {
                             padding: '14px 24px',
                             fontSize: '1rem',
                             fontWeight: '700',
-                            color: canSquadUp ? '#fff' : '#94a3b8',
+                            color: canSquadUp ? 'var(--c-on-primary)' : 'var(--c-text-muted)',
                             background: !canSquadUp
-                                ? '#e2e8f0'
+                                ? 'var(--c-surface-hover)'
                                 : pressed
-                                ? 'linear-gradient(135deg, var(--c-primary-dark), #0c6459)'
+                                ? 'var(--c-primary-dark)'
                                 : 'linear-gradient(135deg, var(--c-primary), var(--c-primary-dark))',
                             border: 'none',
                             borderRadius: '12px',
@@ -616,8 +616,8 @@ const TeamsPage = () => {
                             boxShadow: !canSquadUp
                                 ? 'none'
                                 : pressed
-                                ? '0 1px 3px rgba(91,123,179,0.3)'
-                                : '0 4px 12px rgba(91,123,179,0.35)',
+                                ? '0 1px 3px rgba(9,24,34,0.3)'
+                                : '0 4px 12px rgba(9,24,34,0.35)',
                             textTransform: 'uppercase',
                             letterSpacing: '1.5px',
                             transform: pressed && canSquadUp ? 'scale(0.97)' : 'scale(1)',

@@ -1,8 +1,7 @@
 /* GameInvitePage.module.css
  *
  * Static styles for the public game-invite landing page.
- * Color literals here mirror src/theme.js — when changing palette values,
- * update both. Dynamic colors (state-dependent banners, etc.) stay inline
+ * Colors come from the tokens in src/index.css, so the page follows dark mode.
  * in the JSX so they can read directly from `theme`.
  *
  * The page is wrapped in the same soft top→bottom gradient used by other
@@ -14,7 +13,7 @@
     min-height: 100vh;
     display: flex;
     flex-direction: column;
-    background: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
+    background: var(--c-bg);
 }
 
 .pageBody {
@@ -32,13 +31,8 @@
     align-items: center;
     justify-content: center;
     padding: 8px 12px;
-    background: #ffffff; /* theme.surface */
-    border-bottom: 1px solid #e2e8f0; /* theme.border */
-}
-
-.appHeaderLogo {
-    height: 32px;
-    display: block;
+    background: var(--c-surface); /* theme.surface */
+    border-bottom: 1px solid var(--c-border); /* theme.border */
 }
 
 /* Centered content shell */
@@ -51,8 +45,8 @@
 }
 
 .card {
-    background: #ffffff; /* theme.surface */
-    border: 1px solid #e2e8f0; /* theme.border */
+    background: var(--c-surface); /* theme.surface */
+    border: 1px solid var(--c-border); /* theme.border */
     border-radius: 16px;
     padding: 22px 18px;
     max-width: 460px;
@@ -75,21 +69,21 @@
     font-weight: 600;
     letter-spacing: 0.6px;
     text-transform: uppercase;
-    color: #94a3b8; /* theme.textMuted */
+    color: var(--c-text-muted); /* theme.textMuted */
     margin: 0;
 }
 
 .heading {
     font-size: 1.35rem;
     font-weight: 800;
-    color: #1e293b; /* theme.text */
+    color: var(--c-text); /* theme.text */
     margin: 0;
     line-height: 1.2;
 }
 
 .subtitle {
     font-size: 0.9rem;
-    color: #64748b; /* theme.textSecondary */
+    color: var(--c-text-secondary); /* theme.textSecondary */
     margin: 0;
 }
 
@@ -123,12 +117,12 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    background: #f7f8fa; /* theme.surfaceAlt */
-    border: 1px solid #e2e8f0; /* theme.border */
+    background: var(--c-surface-alt); /* theme.surfaceAlt */
+    border: 1px solid var(--c-border); /* theme.border */
     padding: 6px 12px;
     border-radius: 20px;
     font-size: 0.82rem;
-    color: #475569;
+    color: var(--c-text-secondary);
 }
 
 /* Section */
@@ -140,13 +134,13 @@
 .sectionTitle {
     font-size: 0.95rem;
     font-weight: 700;
-    color: #1e293b; /* theme.text */
+    color: var(--c-text); /* theme.text */
     margin: 0 0 2px;
 }
 
 .swipeHint {
     font-size: 0.78rem;
-    color: #94a3b8; /* theme.textMuted */
+    color: var(--c-text-muted); /* theme.textMuted */
     margin: 0 0 10px;
 }
 
@@ -181,13 +175,13 @@
 .playerName {
     font-size: 0.95rem;
     font-weight: 600;
-    color: #1e293b; /* theme.text */
+    color: var(--c-text); /* theme.text */
     flex: 1;
     text-align: left;
 }
 
 .swipeArrows {
-    color: #94a3b8; /* theme.textMuted */
+    color: var(--c-text-muted); /* theme.textMuted */
     font-size: 0.8rem;
     flex-shrink: 0;
     letter-spacing: 2px;
@@ -226,7 +220,7 @@
 
 .responseSubtext {
     font-size: 0.85rem;
-    color: #475569;
+    color: var(--c-text-secondary);
     margin: 0;
     max-width: 280px;
 }
@@ -236,15 +230,15 @@
     align-items: center;
     gap: 6px;
     font-size: 0.72rem;
-    color: #64748b; /* theme.textSecondary */
+    color: var(--c-text-secondary); /* theme.textSecondary */
     margin-top: 4px;
 }
 
 .changeMindBtn {
     margin-top: 8px;
     background: none;
-    border: 1px solid #cbd5e1; /* theme.borderDark */
-    color: #64748b;
+    border: 1px solid var(--c-border-strong); /* theme.borderDark */
+    color: var(--c-text-secondary);
     font-size: 0.82rem;
     font-weight: 600;
     padding: 7px 16px;
@@ -253,8 +247,8 @@
 }
 
 .changeMindBtn:hover {
-    border-color: #94a3b8;
-    color: #1e293b;
+    border-color: var(--c-text-muted);
+    color: var(--c-text);
 }
 
 /* Invitation bar wrapper (replaces the old summary pills) */
@@ -265,7 +259,7 @@
 /* Guest section */
 .guestSection {
     margin-top: 18px;
-    border-top: 1px solid #e2e8f0; /* theme.border */
+    border-top: 1px solid var(--c-border); /* theme.border */
     padding-top: 14px;
 }
 
@@ -277,8 +271,8 @@
     gap: 14px;
     padding: 14px 16px;
     border-radius: 14px;
-    border: 1.5px dashed #cbd5e1; /* theme.borderDark */
-    background: #f7f8fa;          /* theme.surfaceAlt */
+    border: 1.5px dashed var(--c-border-strong); /* theme.borderDark */
+    background: var(--c-surface-alt);          /* theme.surfaceAlt */
     cursor: pointer;
     text-align: left;
     transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
@@ -314,18 +308,18 @@
 .guestCardTitle {
     font-size: 0.95rem;
     font-weight: 700;
-    color: #1e293b; /* theme.text */
+    color: var(--c-text); /* theme.text */
     margin: 0;
 }
 
 .guestCardSubtitle {
     font-size: 0.8rem;
-    color: #64748b; /* theme.textSecondary */
+    color: var(--c-text-secondary); /* theme.textSecondary */
     margin: 0;
 }
 
 .guestCardChevron {
-    color: #94a3b8; /* theme.textMuted */
+    color: var(--c-text-muted); /* theme.textMuted */
     flex-shrink: 0;
 }
 
@@ -349,7 +343,7 @@
 .guestLabel {
     font-size: 0.85rem;
     font-weight: 600;
-    color: #1e293b; /* theme.text */
+    color: var(--c-text); /* theme.text */
     margin: 0;
     text-align: left;
 }
@@ -357,7 +351,7 @@
 .guestInput {
     padding: 10px 14px;
     border-radius: 10px;
-    border: 1.5px solid #cbd5e1; /* theme.borderDark */
+    border: 1.5px solid var(--c-border-strong); /* theme.borderDark */
     font-size: 1rem;
     font-family: inherit;
     outline: none;
@@ -375,8 +369,8 @@
 
 .guestCancelBtn {
     background: none;
-    border: 1px solid #cbd5e1; /* theme.borderDark */
-    color: #64748b; /* theme.textSecondary */
+    border: 1px solid var(--c-border-strong); /* theme.borderDark */
+    color: var(--c-text-secondary); /* theme.textSecondary */
     font-size: 0.85rem;
     padding: 8px 18px;
     border-radius: 10px;
@@ -395,14 +389,14 @@
 /* Loading + spinner */
 .loadingText {
     font-size: 0.95rem;
-    color: #64748b; /* theme.textSecondary */
+    color: var(--c-text-secondary); /* theme.textSecondary */
     margin: 12px 0 0;
 }
 
 .spinner {
     width: 36px;
     height: 36px;
-    border: 3px solid #e2e8f0; /* theme.border */
+    border: 3px solid var(--c-border); /* theme.border */
     border-top-color: var(--c-primary); /* theme.primary */
     border-radius: 50%;
     margin: 0 auto;
@@ -452,9 +446,9 @@
     max-width: 320px;
     padding: 12px 18px;
     border-radius: 10px;
-    border: 1.5px solid #e2e8f0; /* theme.border */
-    background: #ffffff;
-    color: #1e293b; /* theme.text */
+    border: 1.5px solid var(--c-border); /* theme.border */
+    background: var(--c-surface);
+    color: var(--c-text); /* theme.text */
     font-size: 0.95rem;
     font-weight: 600;
     cursor: pointer;
@@ -464,7 +458,7 @@
 
 .googleBtn:hover:not(:disabled) {
     border-color: var(--c-primary); /* theme.primary */
-    background: #f7f9fc;
+    background: var(--c-surface-hover);
 }
 
 .googleBtn:disabled {
@@ -474,7 +468,7 @@
 
 .authError {
     font-size: 0.82rem;
-    color: #e57373;
+    color: var(--c-danger);
     margin: -6px 0 0;
 }
 
@@ -489,12 +483,12 @@
 .authDividerLine {
     flex: 1;
     height: 1px;
-    background: #e2e8f0; /* theme.border */
+    background: var(--c-border); /* theme.border */
 }
 
 .authDividerText {
     font-size: 0.78rem;
-    color: #94a3b8; /* theme.textMuted */
+    color: var(--c-text-muted); /* theme.textMuted */
     white-space: nowrap;
     font-weight: 600;
 }
@@ -510,9 +504,9 @@
     flex: 1;
     padding: 11px 14px;
     border-radius: 10px;
-    border: 1.5px solid #e2e8f0; /* theme.border */
-    background: #f7f8fa; /* theme.surfaceAlt */
-    color: #1e293b; /* theme.text */
+    border: 1.5px solid var(--c-border); /* theme.border */
+    background: var(--c-surface-alt); /* theme.surfaceAlt */
+    color: var(--c-text); /* theme.text */
     font-size: 0.9rem;
     font-weight: 600;
     cursor: pointer;
@@ -527,7 +521,7 @@
 
 .privacyNote {
     font-size: 0.75rem;
-    color: #94a3b8; /* theme.textMuted */
+    color: var(--c-text-muted); /* theme.textMuted */
     margin: 0;
     max-width: 300px;
     line-height: 1.5;

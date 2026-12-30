@@ -58,7 +58,7 @@ function PlayerModal({ isOpen, setIsOpen, onAddPlayer }) {
     };
 
     const handleShareWhatsApp = () => {
-        const message = `Join my squad "${group?.name}" on SquadUp! ${inviteLink}`;
+        const message = `Join my squad "${group?.name}" on Swipe In! ${inviteLink}`;
         window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank');
     };
 
@@ -66,7 +66,7 @@ function PlayerModal({ isOpen, setIsOpen, onAddPlayer }) {
         <div className={`modal ${isOpen ? 'is-active' : ''}`} style={{ zIndex: 100 }}>
             <div className="modal-background" onClick={() => setIsOpen(false)}></div>
             <div style={{
-                background: '#fff',
+                background: 'var(--c-surface)',
                 borderRadius: '16px',
                 width: '90%',
                 maxWidth: '400px',
@@ -81,16 +81,16 @@ function PlayerModal({ isOpen, setIsOpen, onAddPlayer }) {
                     justifyContent: 'space-between',
                     alignItems: 'center',
                     padding: '16px 20px',
-                    borderBottom: '1px solid #e2e8f0',
+                    borderBottom: '1px solid var(--c-border)',
                 }}>
-                    <h3 style={{ fontSize: '1.05rem', fontWeight: '700', color: '#1e293b', margin: 0 }}>{t('addNewPlayer')}</h3>
-                    <button onClick={() => setIsOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.2rem', color: '#94a3b8', lineHeight: 1 }}>×</button>
+                    <h3 style={{ fontSize: '1.05rem', fontWeight: '700', color: 'var(--c-text)', margin: 0 }}>{t('addNewPlayer')}</h3>
+                    <button onClick={() => setIsOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.2rem', color: 'var(--c-text-muted)', lineHeight: 1 }}>×</button>
                 </div>
 
                 {/* Body */}
                 <div style={{ padding: '20px' }}>
                     {/* Non-member section */}
-                    <label style={{ fontSize: '0.7rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: '700', display: 'block', marginBottom: '8px' }}>
+                    <label style={{ fontSize: '0.7rem', color: 'var(--c-text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: '700', display: 'block', marginBottom: '8px' }}>
                         {t('nonMember')}
                     </label>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '12px' }}>
@@ -103,9 +103,9 @@ function PlayerModal({ isOpen, setIsOpen, onAddPlayer }) {
                                 width: '100%',
                                 padding: '10px 12px',
                                 borderRadius: '8px',
-                                border: '1px solid #e2e8f0',
+                                border: '1px solid var(--c-border)',
                                 fontSize: '0.9rem',
-                                color: '#1e293b',
+                                color: 'var(--c-text)',
                                 outline: 'none',
                                 boxSizing: 'border-box',
                             }}
@@ -119,9 +119,9 @@ function PlayerModal({ isOpen, setIsOpen, onAddPlayer }) {
                                 width: '100%',
                                 padding: '10px 12px',
                                 borderRadius: '8px',
-                                border: '1px solid #e2e8f0',
+                                border: '1px solid var(--c-border)',
                                 fontSize: '0.9rem',
-                                color: '#1e293b',
+                                color: 'var(--c-text)',
                                 outline: 'none',
                                 boxSizing: 'border-box',
                             }}
@@ -135,8 +135,8 @@ function PlayerModal({ isOpen, setIsOpen, onAddPlayer }) {
                             padding: '10px',
                             borderRadius: '10px',
                             border: 'none',
-                            background: firstName.trim() ? 'var(--c-primary)' : '#cbd5e1',
-                            color: '#fff',
+                            background: firstName.trim() ? 'var(--c-primary)' : 'var(--c-border-strong)',
+                            color: 'var(--c-on-primary)',
                             fontSize: '0.9rem',
                             fontWeight: '600',
                             cursor: firstName.trim() ? 'pointer' : 'default',
@@ -147,13 +147,13 @@ function PlayerModal({ isOpen, setIsOpen, onAddPlayer }) {
                     </button>
 
                     {/* Divider */}
-                    <div style={{ height: '1px', background: '#e2e8f0', margin: '0 0 20px' }} />
+                    <div style={{ height: '1px', background: 'var(--c-border)', margin: '0 0 20px' }} />
 
                     {/* Member section */}
-                    <label style={{ fontSize: '0.7rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: '700', display: 'block', marginBottom: '8px' }}>
+                    <label style={{ fontSize: '0.7rem', color: 'var(--c-text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: '700', display: 'block', marginBottom: '8px' }}>
                         {t('member')}
                     </label>
-                    <p style={{ fontSize: '0.7rem', color: '#94a3b8', margin: '0 0 10px' }}>
+                    <p style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)', margin: '0 0 10px' }}>
                         {t('memberInviteHint')}
                     </p>
                     {!inviteLink ? (
@@ -163,8 +163,8 @@ function PlayerModal({ isOpen, setIsOpen, onAddPlayer }) {
                                 width: '100%',
                                 padding: '10px',
                                 borderRadius: '10px',
-                                border: '1px solid #e2e8f0',
-                                background: '#fff',
+                                border: '1px solid var(--c-border)',
+                                background: 'var(--c-surface)',
                                 color: 'var(--c-primary)',
                                 fontSize: '0.9rem',
                                 fontWeight: '600',
@@ -185,8 +185,8 @@ function PlayerModal({ isOpen, setIsOpen, onAddPlayer }) {
                                     flex: 1,
                                     padding: '10px',
                                     borderRadius: '10px',
-                                    border: '1px solid #e2e8f0',
-                                    background: '#fff',
+                                    border: '1px solid var(--c-border)',
+                                    background: 'var(--c-surface)',
                                     cursor: 'pointer',
                                     display: 'flex',
                                     alignItems: 'center',
@@ -194,7 +194,7 @@ function PlayerModal({ isOpen, setIsOpen, onAddPlayer }) {
                                     gap: '6px',
                                     fontWeight: '600',
                                     fontSize: '0.85rem',
-                                    color: copied ? '#16a34a' : '#64748b',
+                                    color: copied ? '#16a34a' : 'var(--c-text-secondary)',
                                 }}
                             >
                                 {copied ? <Check size={16} /> : <Copy size={16} />} {copied ? t('copied') : t('copyLink')}

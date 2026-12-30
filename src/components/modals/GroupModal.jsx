@@ -57,12 +57,12 @@ export default function CreateGroupModal({ isOpen, setIsOpen }) {
         <div className={`modal ${isOpen ? "is-active" : ""}`}>
             <div className="modal-background" onClick={() => setIsOpen(false)}></div>
             <div className="modal-card p-2">
-                <header className="modal-card-head" style={{ background: '#fff', borderBottom: '1px solid #e2e8f0', minHeight: '50px' }}>
+                <header className="modal-card-head" style={{ background: 'var(--c-surface)', borderBottom: '1px solid var(--c-border)', minHeight: '50px' }}>
                     <p className="modal-card-title" style={{ fontSize: '1.1rem', fontWeight: 'bold' }}>{t('newGroup')}</p>
                     <button className="delete" aria-label="close" onClick={() => setIsOpen(false)} style={{ cursor: 'pointer' }}></button>
                 </header>
                 <section className="modal-card-body" style={{ padding: '20px' }}>
-                    <label className="label" style={{ fontSize: '0.8rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{t('groupName')}</label>
+                    <label className="label" style={{ fontSize: '0.8rem', color: 'var(--c-text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{t('groupName')}</label>
                     <div className="field" style={{ marginBottom: '16px' }}>
                         <div className="control">
                             <input
@@ -76,7 +76,7 @@ export default function CreateGroupModal({ isOpen, setIsOpen }) {
                         </div>
                     </div>
 
-                    <label className="label" style={{ fontSize: '0.8rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{t('sport')}</label>
+                    <label className="label" style={{ fontSize: '0.8rem', color: 'var(--c-text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{t('sport')}</label>
                     <div className="field">
                         <div className="control">
                             <div className="select is-fullwidth">
@@ -87,10 +87,10 @@ export default function CreateGroupModal({ isOpen, setIsOpen }) {
                         </div>
                     </div>
                 </section>
-                <footer className="modal-card-foot" style={{ display: 'flex', justifyContent: 'center', background: '#fff', borderTop: '1px solid #e2e8f0' }}>
+                <footer className="modal-card-foot" style={{ display: 'flex', justifyContent: 'center', background: 'var(--c-surface)', borderTop: '1px solid var(--c-border)' }}>
                     <button
                         className="button btn-primary"
-                        style={{ background: 'var(--c-primary)', color: '#fff', borderRadius: '8px', fontWeight: 'bold', letterSpacing: '0.5px', border: 'none', cursor: 'pointer' }}
+                        style={{ background: 'var(--c-primary)', color: 'var(--c-on-primary)', borderRadius: '8px', fontWeight: 'bold', letterSpacing: '0.5px', border: 'none', cursor: 'pointer' }}
                         onClick={handleSubmit}
                     >
                         {t('createGroup')}

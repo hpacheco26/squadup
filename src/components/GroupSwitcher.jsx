@@ -86,7 +86,7 @@ function GroupSwitcher() {
                 {(groups.length > 0 || canCreate) && (
                     <ChevronDown
                         size={16}
-                        color="#94a3b8"
+                        color="var(--c-text-muted)"
                         style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }}
                     />
                 )}

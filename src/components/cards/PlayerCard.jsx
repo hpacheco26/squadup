@@ -26,8 +26,8 @@ function PlayerCard({ player, isAdmin = false, canManageAdmins = false, onToggle
     const palette = {
         admin:  {
             ring: '#d4a817',
-            tint: darkMode ? '#2a1f00' : '#fef9c3',
-            text: darkMode ? '#fbbf24' : '#a37610',
+            tint: 'var(--c-gold-light)',
+            text: 'var(--c-gold)',
             label: t('admin'),  Icon: Shield,
         },
         member: {
@@ -37,9 +37,9 @@ function PlayerCard({ player, isAdmin = false, canManageAdmins = false, onToggle
             label: t('member'), Icon: UserCheck,
         },
         guest:  {
-            ring: darkMode ? '#4a5568' : '#a0aab9',
-            tint: darkMode ? '#0d1929' : '#eef0f4',
-            text: darkMode ? '#94a3b8' : '#64748b',
+            ring: darkMode ? '#93a9b4' : '#a0aab9',
+            tint: darkMode ? 'var(--c-surface-alt)' : '#eef0f4',
+            text: 'var(--c-text-secondary)',
             label: t('nonMember'), Icon: UserX,
         },
     }[type];
