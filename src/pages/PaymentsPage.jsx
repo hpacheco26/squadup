@@ -6,6 +6,7 @@ import useAuthStore from '../store/authStore';
 import theme from '../theme';
 import useLanguageStore from '../store/languageStore';
 import GameDebtService from '../api/gameDebtService';
+import { formerDebtors } from '../utils/playerRemoval';
 import AppHeaderBar from '../components/bars/AppHeaderBar';
 
 const PaymentsPage = () => {
@@ -53,8 +54,9 @@ const PaymentsPage = () => {
         });
     });
 
-    // Everyone who plays owes their share — treasury included
-    const visiblePlayers = groupPlayers;
+    // Everyone who plays owes their share — treasury included. People who left
+    // the group stay listed until their debt is cleared.
+    const visiblePlayers = [...groupPlayers, ...formerDebtors(gameDebts, groupPlayers)];
 
     const getPlayerDebt = (player) => {
         const totals = playerTotals[player.id];
@@ -64,7 +66,7 @@ const PaymentsPage = () => {
         };
     };
 
-    // Sum only current group members to avoid orphan/guest records inflating the total
+    // Sum only the people listed, so orphan/guest records don't inflate the total
     const totalOwed = visiblePlayers.reduce((sum, p) => sum + getPlayerDebt(p).debt, 0);
     const fundBalance = Number(group.savingsBalance) || 0;
 
@@ -331,6 +333,7 @@ const PaymentsPage = () => {
                                         </span>
                                         {hasDebt && (
                                             <span style={{ fontSize: '0.7rem', color: theme.danger, fontWeight: '500' }}>
+                                                {player.left && `${t('leftTheGroup')} · `}
                                                 {gamesUnpaid} {gamesUnpaid !== 1 ? t('gamesUnpaid') : t('gameUnpaid')}
                                             </span>
                                         )}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { stripPlayerFromGame, stripPlayerFromDebt } from './playerRemoval';
+import { buildGroupLeave, formerDebtors, stripPlayerFromGame, stripPlayerFromDebt } from './playerRemoval';
 
 const member = (id, extra = {}) => ({ id, firstName: 'P', lastName: id, ...extra });
 
@@ -71,5 +71,37 @@ describe('stripPlayerFromDebt', () => {
     it('flags the document as empty when the last debt is removed', () => {
         const doc = { debts: { a: { amount: 5, paid: false } } };
         expect(stripPlayerFromDebt(doc, 'a')).toEqual({ debts: {}, empty: true });
+    });
+});
+
+describe('buildGroupLeave', () => {
+    const group = {
+        players: [member('a', { userId: 'ua' }), member('b', { userId: 'ub' }), member('c')],
+        playerIds: ['a', 'b', 'c'], memberUserIds: ['ua', 'ub'], treasuryPlayerId: 'b', treasuryPhone: '910',
+    };
+    it('takes out only the person leaving', () => {
+        const { player, fields } = buildGroupLeave(group, 'ua');
+        expect(player.id).toBe('a');
+        expect(fields).toEqual({ players: group.players.slice(1), playerIds: ['b', 'c'], memberUserIds: ['ub'] });
+    });
+    it('clears the treasury role and phone when the treasury leaves', () => {
+        expect(buildGroupLeave(group, 'ub').fields).toMatchObject({ treasuryPlayerId: null, treasuryUserId: null, treasuryPhone: null });
+    });
+    it('returns null for someone without a row', () => {
+        expect(buildGroupLeave(group, 'nobody')).toBeNull();
+        expect(buildGroupLeave(group, undefined)).toBeNull();
+    });
+});
+
+describe('formerDebtors', () => {
+    const debts = [
+        { debts: { a: { name: 'Ana T.', amount: 5, paid: false }, b: { name: 'Bruno T.', amount: 5, paid: false, left: true } } },
+        { debts: { b: { name: 'Bruno T.', amount: 7, paid: false, left: true }, c: { name: 'Carla T.', amount: 5, paid: true, left: true }, x: { name: 'Old guest', amount: 5, paid: false } } },
+    ];
+    it('lists people who left owing once, ignoring paid and unmarked records', () => {
+        expect(formerDebtors(debts, [member('a')])).toEqual([{ id: 'b', firstName: 'Bruno T.', lastName: '', left: true }]);
+    });
+    it('does not repeat someone who joined again', () => {
+        expect(formerDebtors(debts, [member('a'), member('b')])).toEqual([]);
     });
 });

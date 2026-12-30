@@ -42,9 +42,10 @@ export const BottomSheet = ({ open, onClose, title, children }) => {
  * Uses the app's muted coral (#e57373) for the destructive action.
  */
 export const ConfirmSheet = ({
-    open, onClose, onConfirm, title, confirmLabel, cancelLabel = 'Cancel', busy,
+    open, onClose, onConfirm, title, confirmLabel, cancelLabel = 'Cancel', busy, children,
 }) => (
     <BottomSheet open={open} onClose={() => !busy && onClose()} title={title}>
+        {children}
         <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
             <button
                 type="button"

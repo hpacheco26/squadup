@@ -69,3 +69,41 @@ export function stripPlayerFromDebt(debtDoc, playerId) {
     delete rest[playerId];
     return { debts: rest, empty: Object.keys(rest).length === 0 };
 }
+
+/**
+ * The group fields that change when a member leaves on their own, matching the
+ * `isSelfLeave()` security rule: only their row goes, and the treasury role and
+ * phone are cleared if they held it.
+ *
+ * @returns {{ player: object, fields: object } | null} null when `uid` has no row
+ */
+export function buildGroupLeave(group, uid) {
+    const player = (group?.players || []).find(p => uid && p.userId === uid);
+    if (!player) return null;
+    return {
+        player,
+        fields: {
+            players: group.players.filter(p => p.id !== player.id),
+            playerIds: (group.playerIds || []).filter(id => id !== player.id),
+            memberUserIds: (group.memberUserIds || []).filter(id => id !== uid),
+            ...(group.treasuryPlayerId === player.id
+                ? { treasuryPlayerId: null, treasuryUserId: null, treasuryPhone: null } : {}),
+        },
+    };
+}
+
+/**
+ * People who left the group while owing money, shaped like roster players so the
+ * payment lists can show them. Someone who joined again is back on the roster
+ * and is not repeated here.
+ */
+export function formerDebtors(gameDebts, players) {
+    const roster = new Set((players || []).map(p => p.id));
+    const found = new Map();
+    for (const { debts } of gameDebts || []) {
+        for (const [id, info] of Object.entries(debts || {})) {
+            if (info.left && !info.paid && !roster.has(id)) found.set(id, { id, firstName: info.name, lastName: '', left: true });
+        }
+    }
+    return [...found.values()];
+}

@@ -50,6 +50,7 @@ service cloud.firestore {
         && (request.auth.uid == resource.data.adminId
             || (resource.data.adminIds is list && request.auth.uid in resource.data.adminIds)
             || isSelfJoin()
+            || isSelfLeave()
             || isSavingsOnlyUpdate());
       allow delete: if request.auth != null && request.auth.uid == resource.data.adminId;
 
@@ -60,6 +61,25 @@ service cloud.firestore {
           && request.resource.data.savingsBalance is number
           && (isGroupTreasury(groupId)
               || ('memberUserIds' in resource.data && request.auth.uid in resource.data.memberUserIds));
+      }
+
+      // A member may take exactly their own row out of the group. If they were the
+      // treasury, the role and its phone number are cleared; nothing else may change.
+      function isSelfLeave() {
+        let newData = request.resource.data;
+        let oldData = resource.data;
+        let removed = oldData.players.removeAll(newData.players);
+        return newData.diff(oldData).affectedKeys().hasOnly(
+              ['players', 'playerIds', 'memberUserIds', 'treasuryPlayerId', 'treasuryUserId', 'treasuryPhone'])
+          && request.auth.uid in oldData.memberUserIds
+          && removed.size() == 1
+          && removed[0].userId == request.auth.uid
+          && newData.players == oldData.players.removeAll(removed)
+          && newData.playerIds == oldData.playerIds.removeAll([removed[0].id])
+          && newData.memberUserIds == oldData.memberUserIds.removeAll([request.auth.uid])
+          && (oldData.get('treasuryPlayerId', null) == removed[0].id
+              ? newData.treasuryPlayerId == null && newData.treasuryUserId == null && newData.treasuryPhone == null
+              : !newData.diff(oldData).affectedKeys().hasAny(['treasuryPlayerId', 'treasuryUserId', 'treasuryPhone']));
       }
 
       // A non-admin, authenticated user may join a group via invite link by either:
