@@ -4,12 +4,12 @@ const TEAM_THEMES = {
     left: {
         line: '#0d9488',
         soft: 'rgba(13, 148, 136, 0.12)',
-        strong: '#0f766e',
+        strong: 'var(--c-team-1)',
     },
     right: {
         line: '#e11d48',
         soft: 'rgba(225, 29, 72, 0.12)',
-        strong: '#be123c',
+        strong: 'var(--c-team-2)',
     },
 };
 

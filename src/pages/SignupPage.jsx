@@ -135,7 +135,7 @@ const SignupPage = () => {
                     className="btn-primary"
                     onClick={handleSubmit}
                     disabled={loading}
-                    style={{ width: '100%', background: 'var(--c-primary)', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 'bold', padding: '12px', fontSize: '1rem', cursor: 'pointer' }}
+                    style={{ width: '100%', background: 'var(--c-primary)', color: 'var(--c-on-primary)', border: 'none', borderRadius: '8px', fontWeight: 'bold', padding: '12px', fontSize: '1rem', cursor: 'pointer' }}
                 >
                     {loading ? t('signingUp') : t('signUp')}
                 </button>

@@ -251,7 +251,7 @@ function SwipeTeamPlayer({
                                     </span>
                                 )}
                                 {isCaptain && (() => {
-                                    const captainColor = team === 'team2' ? '#e11d48' : '#0d9488';
+                                    const captainColor = team === 'team2' ? 'var(--c-team-2)' : 'var(--c-team-1)';
                                     return (
                                         <span style={{
                                             fontSize: '0.56rem',

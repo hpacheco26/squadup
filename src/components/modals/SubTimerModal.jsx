@@ -64,7 +64,7 @@ const SubTimerModal = ({ team1, team2, team1Label, team2Label, subCounts = {}, i
                             padding: '10px 14px',
                             borderRadius: '10px',
                             border: isSelected ? `2px solid ${teamColor}` : '2px solid transparent',
-                            background: isSelected ? `${teamColor}12` : '#f8fafc',
+                            background: isSelected ? `${teamColor}12` : 'var(--c-surface-alt)',
                             cursor: 'pointer',
                             flexShrink: 0,
                             minWidth: '72px',
@@ -75,8 +75,8 @@ const SubTimerModal = ({ team1, team2, team1Label, team2Label, subCounts = {}, i
                             width: '36px',
                             height: '36px',
                             borderRadius: '50%',
-                            background: isSelected ? teamColor : '#e2e8f0',
-                            color: isSelected ? '#fff' : '#64748b',
+                            background: isSelected ? teamColor : 'var(--c-border)',
+                            color: isSelected ? '#fff' : 'var(--c-text-secondary)',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -88,7 +88,7 @@ const SubTimerModal = ({ team1, team2, team1Label, team2Label, subCounts = {}, i
                         <span style={{
                             fontSize: '0.7rem',
                             fontWeight: isSelected ? '700' : '500',
-                            color: isSelected ? teamColor : '#475569',
+                            color: isSelected ? teamColor : 'var(--c-text-secondary)',
                             whiteSpace: 'nowrap',
                             maxWidth: '64px',
                             overflow: 'hidden',
@@ -98,7 +98,7 @@ const SubTimerModal = ({ team1, team2, team1Label, team2Label, subCounts = {}, i
                         </span>
                         <span style={{
                             fontSize: '0.55rem',
-                            color: '#94a3b8',
+                            color: 'var(--c-text-muted)',
                             fontWeight: '600',
                         }}>
                             {count} sub{count !== 1 ? 's' : ''}
@@ -127,7 +127,7 @@ const SubTimerModal = ({ team1, team2, team1Label, team2Label, subCounts = {}, i
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '4px 0' }}>
-                        <ArrowLeftRight size={16} color="#94a3b8" />
+                        <ArrowLeftRight size={16} color="var(--c-text-muted)" />
                     </div>
 
                     {/* Team 2 */}
@@ -147,7 +147,7 @@ const SubTimerModal = ({ team1, team2, team1Label, team2Label, subCounts = {}, i
                             alignItems: 'center',
                             gap: '8px',
                             background: 'linear-gradient(135deg, var(--c-primary), var(--c-primary-dark))',
-                            color: '#fff',
+                            color: 'var(--c-on-primary)',
                             border: 'none',
                             borderRadius: '10px',
                             padding: '12px 32px',

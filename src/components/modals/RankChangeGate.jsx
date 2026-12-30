@@ -162,7 +162,7 @@ const RankChangeGate = ({ change, onAcknowledge }) => {
             borderRadius: '12px',
             border: 'none',
             background: 'var(--c-primary)',
-            color: '#fff',
+            color: 'var(--c-on-primary)',
             fontSize: '1rem',
             fontWeight: 'bold',
             letterSpacing: '0.5px',

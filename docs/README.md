@@ -1,4 +1,4 @@
-# SquadUp Documentation
+# Swipe In Documentation
 
 Project docs are organized as follows:
 

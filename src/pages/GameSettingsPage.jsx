@@ -138,7 +138,7 @@ const sheetBtn = {
 const skipSheetStyles = {
     hint: { margin: '0 0 12px', fontSize: '0.85rem', color: 'var(--c-text-muted, #94a3b8)', lineHeight: 1.4 },
     actions: { display: 'flex', flexDirection: 'column', gap: 10 },
-    skip: { ...sheetBtn, border: 'none', background: 'var(--c-primary)', color: '#fff' },
+    skip: { ...sheetBtn, border: 'none', background: 'var(--c-primary)', color: 'var(--c-on-primary)' },
     endSeries: { ...sheetBtn, border: 'none', background: '#e57373', color: '#fff' },
     keep: { ...sheetBtn, fontWeight: 600, border: '1px solid var(--c-border)', background: 'var(--c-surface)', color: 'var(--c-text)' },
 };
@@ -204,7 +204,7 @@ const RosterRangeSlider = ({ minValue, maxValue, onChange, lo = 2, hi = 30 }) =>
                     style={{ ...dualRangeStyle, zIndex: 2 }}
                 />
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 2, fontSize: '0.65rem', color: '#94a3b8' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 2, fontSize: '0.65rem', color: 'var(--c-text-muted)' }}>
                 <span>{lo}</span>
                 <span>{hi}</span>
             </div>
@@ -327,7 +327,7 @@ const DateSheet = ({ open, value, onChange, onClose, t }) => {
                                         : date.toLocaleDateString(undefined, { weekday: 'short' })}
                             </span>
                             <span style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--c-text)' }}>{date.getDate()}</span>
-                            <span style={{ fontSize: '0.62rem', color: '#94a3b8' }}>
+                            <span style={{ fontSize: '0.62rem', color: 'var(--c-text-muted)' }}>
                                 {date.toLocaleDateString(undefined, { month: 'short' })}
                             </span>
                         </button>
@@ -349,7 +349,7 @@ const DateSheet = ({ open, value, onChange, onClose, t }) => {
                 style={{
                     width: '100%', padding: '12px', borderRadius: 12,
                     border: 'none', background: 'var(--c-primary)',
-                    color: '#fff', fontWeight: 700, fontSize: '0.95rem',
+                    color: 'var(--c-on-primary)', fontWeight: 700, fontSize: '0.95rem',
                     cursor: 'pointer', fontFamily: 'inherit',
                 }}
             >
@@ -553,7 +553,7 @@ const TimeSheet = ({ open, value, onChange, onClose, t }) => {
                 style={{
                     width: '100%', padding: '12px', borderRadius: 12,
                     border: 'none', background: 'var(--c-primary)',
-                    color: '#fff', fontWeight: 700, fontSize: '0.95rem',
+                    color: 'var(--c-on-primary)', fontWeight: 700, fontSize: '0.95rem',
                     cursor: 'pointer', fontFamily: 'inherit',
                 }}
             >
@@ -743,7 +743,7 @@ function GameSettingsPage() {
         return (
             <>
                 <GameSettingsPageHeader onBack={goBack} title={t('gameSettings')} />
-                <p style={{ textAlign: 'center', padding: 40, color: '#94a3b8' }}>{t('loading')}</p>
+                <p style={{ textAlign: 'center', padding: 40, color: 'var(--c-text-muted)' }}>{t('loading')}</p>
             </>
         );
     }
@@ -838,7 +838,7 @@ function GameSettingsPage() {
                                 </a>
                             )}
                         </div>
-                        <p style={{ margin: '0 4px', fontSize: '0.7rem', color: '#94a3b8' }}>
+                        <p style={{ margin: '0 4px', fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>
                             {t('mapsLinkOptional')}
                         </p>
                     </div>
@@ -920,7 +920,7 @@ function GameSettingsPage() {
                                             }}
                                         >
                                             <span style={{ fontSize: '0.78rem', fontWeight: 500 }}>{t('custom') || 'Custom'}</span>
-                                            <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>{rosterCustom ? '▴' : '▾'}</span>
+                                            <span style={{ fontSize: '0.7rem', color: 'var(--c-text-muted)' }}>{rosterCustom ? '▴' : '▾'}</span>
                                         </button>
                                     </div>
                                 );
@@ -1069,7 +1069,7 @@ function GameSettingsPage() {
                     disabled={loading || submitting}
                     style={{
                         width: '100%', padding: '14px', borderRadius: 14,
-                        background: 'var(--c-primary)', color: '#fff', border: 'none',
+                        background: 'var(--c-primary)', color: 'var(--c-on-primary)', border: 'none',
                         fontSize: '1rem', fontWeight: 700, letterSpacing: '0.3px',
                         cursor: (loading || submitting) ? 'not-allowed' : 'pointer',
                         opacity: (loading || submitting) ? 0.7 : 1,

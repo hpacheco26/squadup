@@ -4,7 +4,7 @@ import { Button } from 'react-bulma-components';
 import { FaChevronDown, FaChevronUp } from 'react-icons/fa';
 import { TbBallFootball, TbHandStop, TbBottle } from 'react-icons/tb';
 
-const iconStyle = { color: '#94a3b8', flexShrink: 0 };
+const iconStyle = { color: 'var(--c-text-muted)', flexShrink: 0 };
 
 const TeamList = ({ team }) => {
     const [isCollapsed, setIsCollapsed] = useState(true); // Start with collapsed state

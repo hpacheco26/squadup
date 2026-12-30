@@ -176,11 +176,11 @@ const PreGamePage = () => {
                     alignItems: 'center', justifyContent: 'center',
                     padding: '32px 24px', textAlign: 'center', gap: 16,
                 }}>
-                    <ClipboardList size={48} color={theme.muted || '#94a3b8'} />
+                    <ClipboardList size={48} color={theme.muted || 'var(--c-text-muted)'} />
                     <h2 style={{ margin: 0, fontSize: '1.15rem', color: theme.text, fontWeight: 600 }}>
                         {t('noActiveGameTitle') || 'No active game'}
                     </h2>
-                    <p style={{ margin: 0, fontSize: '0.9rem', color: '#64748b', maxWidth: 320 }}>
+                    <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--c-text-secondary)', maxWidth: 320 }}>
                         {t('noActiveGameSubtitle') || 'Schedule a game to get your squad ready.'}
                     </p>
                     <button
@@ -190,7 +190,7 @@ const PreGamePage = () => {
                         style={{
                             marginTop: 8,
                             background: theme.primary,
-                            color: '#fff', border: 'none',
+                            color: 'var(--c-on-primary)', border: 'none',
                             padding: '12px 22px', borderRadius: 10,
                             fontSize: '0.95rem', fontWeight: 600,
                             cursor: targetGroupId ? 'pointer' : 'not-allowed',
@@ -216,7 +216,7 @@ const PreGamePage = () => {
                     <button
                         className="btn-primary"
                         onClick={() => setIsInviteSheetOpen(true)}
-                        style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 16px', borderRadius: '8px', border: 'none', background: 'var(--c-primary)', color: '#fff', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 }}
+                        style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 16px', borderRadius: '8px', border: 'none', background: 'var(--c-primary)', color: 'var(--c-on-primary)', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 }}
                     >
                         <Send size={14} /> {t('inviteToGame')}
                     </button>

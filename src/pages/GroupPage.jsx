@@ -91,7 +91,7 @@ function GroupPage() {
                             <span>{t('player')}</span>
                             <span></span>
                             <span style={{ textAlign: 'center' }}><Trophy size={10} color="#16a34a" /></span>
-                            <span style={{ textAlign: 'center' }}><Minus size={10} color="#94a3b8" /></span>
+                            <span style={{ textAlign: 'center' }}><Minus size={10} color="var(--c-text-muted)" /></span>
                             <span style={{ textAlign: 'center' }}><Swords size={10} color="#ef4444" /></span>
                             <span style={{ textAlign: 'center', fontSize: '0.55rem' }}>Win%</span>
                         </div>

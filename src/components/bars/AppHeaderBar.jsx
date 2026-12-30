@@ -2,7 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { IoIosArrowBack } from 'react-icons/io';
 import GroupSwitcher from '../GroupSwitcher';
-import logo from '../../assets/logo.png';
+import BrandLogo from '../BrandLogo';
 
 /**
  * Unified app header.
@@ -30,8 +30,6 @@ const AppHeaderBar = ({ variant = 'switcher', title, onBack, rightIcon: RightIco
         >
             <IoIosArrowBack size={24} />
         </button>
-    ) : variant === 'logo' ? (
-        <span style={{ width: 36 }} />
     ) : null;
 
     const Center = title !== undefined ? (
@@ -46,7 +44,7 @@ const AppHeaderBar = ({ variant = 'switcher', title, onBack, rightIcon: RightIco
             style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center' }}
             aria-label="Home"
         >
-            <img src={logo} alt="SquadUp" className="logo-themed" style={{ height: 32 }} />
+            <BrandLogo height={26} />
         </button>
     ) : (
         <GroupSwitcher />

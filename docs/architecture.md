@@ -1,6 +1,6 @@
 # Architecture
 
-SquadUp is a React 19 + Vite PWA wrapped with Capacitor for iOS/Android, backed by Firebase (Firestore, Auth, Cloud Functions, Cloud Messaging, Hosting).
+Swipe In is a React 19 + Vite PWA wrapped with Capacitor for iOS/Android, backed by Firebase (Firestore, Auth, Cloud Functions, Cloud Messaging, Hosting).
 
 ## High-level data flow
 

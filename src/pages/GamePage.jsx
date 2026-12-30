@@ -253,6 +253,7 @@ const GamePage = () => {
                     <button onClick={toggleTimer} style={{
                         ...styles.iconBtn,
                         backgroundColor: isRunning ? 'var(--c-warning)' : 'var(--c-primary)',
+                        color: 'var(--c-on-primary)',
                     }}>
                         {isRunning ? <FiPause size={20} /> : <FiPlay size={20} />}
                     </button>
@@ -277,7 +278,7 @@ const GamePage = () => {
                 }}>
                     {/* Team 1 */}
                     <div style={{ textAlign: 'center', flex: 1 }}>
-                        <p style={{ fontSize: '1.1rem', fontWeight: 'bold', color: '#0d9488', marginBottom: '4px' }}>{team1Label}</p>
+                        <p style={{ fontSize: '1.1rem', fontWeight: 'bold', color: 'var(--c-team-1)', marginBottom: '4px' }}>{team1Label}</p>
                         <GoalCarousel value={team1Goals} onChange={setTeam1Goals} color="var(--c-text)" />
                     </div>
 
@@ -286,7 +287,7 @@ const GamePage = () => {
 
                     {/* Team 2 */}
                     <div style={{ textAlign: 'center', flex: 1 }}>
-                        <p style={{ fontSize: '1.1rem', fontWeight: 'bold', color: '#b91c1c', marginBottom: '4px' }}>{team2Label}</p>
+                        <p style={{ fontSize: '1.1rem', fontWeight: 'bold', color: 'var(--c-team-2)', marginBottom: '4px' }}>{team2Label}</p>
                         <GoalCarousel value={team2Goals} onChange={setTeam2Goals} color="var(--c-text)" />
                     </div>
                 </div>
@@ -318,7 +319,7 @@ const GamePage = () => {
                             padding: '14px 24px',
                             fontSize: '1.1rem',
                             fontWeight: 'bold',
-                            color: '#fff',
+                            color: 'var(--c-on-primary)',
                             backgroundColor: 'var(--c-primary)',
                             border: 'none',
                             borderRadius: '10px',
@@ -356,7 +357,7 @@ const styles = {
     error: { color: 'var(--c-danger)', padding: '8px', textAlign: 'center', flexShrink: 0 },
     alertAction: {
         display: 'block', margin: '8px auto 0', padding: '8px 18px', border: 'none', borderRadius: '8px',
-        backgroundColor: 'var(--c-primary)', color: '#fff', fontWeight: 'bold', cursor: 'pointer',
+        backgroundColor: 'var(--c-primary)', color: 'var(--c-on-primary)', fontWeight: 'bold', cursor: 'pointer',
     },
     iconBtn: {
         width: '48px',

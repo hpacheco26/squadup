@@ -1,8 +1,8 @@
 import React from "react";
-import { Trophy, Frown, Activity } from "lucide-react";
+import HighlightMark from "../HighlightMark";
 import theme from "../../theme";
 
-const StatCard = ({ icon: Icon, color, label, value, subtitle }) => (
+const StatCard = ({ kind, label, value, subtitle }) => (
   <div style={{
     flex: 1,
     minWidth: 0,
@@ -18,20 +18,9 @@ const StatCard = ({ icon: Icon, color, label, value, subtitle }) => (
     position: 'relative',
     overflow: 'hidden',
   }}>
-    {/* Background watermark icon */}
-    <Icon
-      size={64}
-      color={color}
-      strokeWidth={1.5}
-      style={{
-        position: 'absolute',
-        bottom: '-10px',
-        right: '-10px',
-        opacity: 0.07,
-        pointerEvents: 'none',
-      }}
-    />
+    <HighlightMark kind={kind} />
     <span style={{
+      position: 'relative',
       fontSize: '0.6rem',
       fontWeight: 600,
       color: theme.textMuted,
@@ -41,6 +30,7 @@ const StatCard = ({ icon: Icon, color, label, value, subtitle }) => (
       {label}
     </span>
     <span style={{
+      position: 'relative',
       fontSize: '0.95rem',
       fontWeight: 700,
       color: theme.text,
@@ -52,7 +42,7 @@ const StatCard = ({ icon: Icon, color, label, value, subtitle }) => (
       {value}
     </span>
     {subtitle && (
-      <span style={{ fontSize: '0.65rem', color: theme.textMuted }}>{subtitle}</span>
+      <span style={{ position: 'relative', fontSize: '0.65rem', color: theme.textMuted }}>{subtitle}</span>
     )}
   </div>
 );
@@ -86,22 +76,19 @@ const StatHighlights = ({ players, t }) => {
       marginBottom: '20px',
     }}>
       <StatCard
-        icon={Trophy}
-        color="#5fb088"
+        kind="wins"
         label={t('mostWins')}
         value={formatName(mostWins)}
         subtitle={`${mostWins._wins} W`}
       />
       <StatCard
-        icon={Frown}
-        color="#e57373"
+        kind="losses"
         label={t('mostLosses')}
         value={formatName(mostLosses)}
         subtitle={`${mostLosses._losses} L`}
       />
       <StatCard
-        icon={Activity}
-        color="#a0aab9"
+        kind="games"
         label={t('mostGames')}
         value={formatName(mostGames)}
         subtitle={`${mostGames._total}`}

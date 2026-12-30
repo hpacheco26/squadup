@@ -1,6 +1,6 @@
 {
   "name": "squadup-functions",
-  "description": "Firebase Cloud Functions for SquadUp push notifications",
+  "description": "Firebase Cloud Functions for Swipe In push notifications",
   "scripts": {
     "serve": "firebase emulators:start --only functions",
     "shell": "firebase functions:shell",

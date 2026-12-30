@@ -12,7 +12,7 @@ Source: [firestore.rules](../firestore.rules), [storage.rules](../storage.rules)
 
 ## Permissive collections (intentional)
 
-`games`, `invites`, `gameDebts` allow any authenticated user to CRUD. This is acceptable for the squads-only model where every authed user is in your network. Tighten later by joining against `groups.players[]` if SquadUp opens to public.
+`games`, `invites`, `gameDebts` allow any authenticated user to CRUD. This is acceptable for the squads-only model where every authed user is in your network. Tighten later by joining against `groups.players[]` if Swipe In opens to public.
 
 ## Storage rules
 

@@ -1,6 +1,6 @@
 # Firestore Data Model
 
-Top-level collections used by SquadUp. All writes go through services in [src/api](../src/api).
+Top-level collections used by Swipe In. All writes go through services in [src/api](../src/api).
 
 ## `players/{playerId}`
 - `firstName: string`

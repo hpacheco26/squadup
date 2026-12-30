@@ -1,0 +1,203 @@
+.page {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 440px;
+    margin: 0 auto;
+    padding: 20px 28px 16px;
+    background: var(--c-bg);
+    color: var(--c-text);
+}
+
+.hero {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 36px;
+    padding: 24px 0;
+}
+
+.topBar {
+    display: grid;
+    grid-template-columns: 44px 1fr 44px;
+    align-items: center;
+    justify-items: center;
+    margin: 0 -12px 48px;
+}
+
+.title {
+    margin-bottom: 24px;
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.15;
+}
+
+.stack {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.hint {
+    color: var(--c-text-secondary);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.error {
+    color: var(--c-danger);
+    font-weight: 600;
+}
+
+.label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--c-text-secondary);
+}
+
+.field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 52px;
+    padding: 0 4px 0 14px;
+    border: 1.5px solid var(--c-text-muted);
+    border-radius: 12px;
+    background: var(--c-surface);
+    color: var(--c-text-muted);
+}
+
+.field:focus-within {
+    border-color: var(--c-primary);
+    box-shadow: 0 0 0 3px var(--c-primary-a15);
+}
+
+.field svg { flex-shrink: 0; }
+
+.field input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--c-text);
+    font: inherit;
+    font-size: 1rem;
+}
+
+/* Keep the browser's autofill from painting the field white in dark mode */
+.field input:-webkit-autofill {
+    -webkit-text-fill-color: var(--c-text);
+    box-shadow: 0 0 0 100px var(--c-surface) inset;
+}
+
+.primary,
+.secondary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 52px;
+    padding: 8px 16px;
+    border-radius: 12px;
+    font: inherit;
+    font-size: 1.05rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.primary {
+    border: none;
+    background: var(--c-primary);
+    color: var(--c-on-primary);
+}
+
+.secondary {
+    border: 1.5px solid var(--c-text-muted);
+    background: var(--c-surface);
+    color: var(--c-text);
+}
+
+.primary:disabled,
+.secondary:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.google {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #ffffff;
+}
+
+.back,
+.toggle,
+.forgot {
+    border: none;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+}
+
+.back,
+.toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    color: var(--c-text);
+}
+
+.toggle { color: var(--c-text-muted); }
+
+.forgot {
+    display: block;
+    min-height: 44px;
+    margin-left: auto;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--c-primary);
+}
+
+.signUp {
+    margin-top: auto;
+    padding-top: 8px;
+    text-align: center;
+    color: var(--c-text-secondary);
+}
+
+.signUp a {
+    display: inline-block;
+    padding: 10px 4px;
+    font-weight: 700;
+    color: var(--c-primary);
+}
+
+.primary:focus-visible,
+.secondary:focus-visible,
+.back:focus-visible,
+.toggle:focus-visible,
+.forgot:focus-visible,
+.signUp a:focus-visible {
+    outline: 3px solid var(--c-primary);
+    outline-offset: 2px;
+}
+
+/* Small phones: keep both buttons on the first screen */
+@media (max-height: 620px) {
+    .hero { gap: 20px; padding: 8px 0; }
+    .hero > img { height: 104px !important; }
+    .topBar { margin-bottom: 20px; }
+}

@@ -14,7 +14,7 @@ import useLanguageStore from '../store/languageStore';
 import SwipePlayer from '../components/SwipePlayer';
 import GameCard from '../components/cards/GameCard';
 import theme from '../theme';
-import logo from '../assets/logo.png';
+import BrandLogo from '../components/BrandLogo';
 import fieldImage from '../assets/field.png';
 import styles from './GameInvitePage.module.css';
 
@@ -222,7 +222,7 @@ function GameInvitePage() {
                 <div
                     className={styles.responseBanner}
                     style={{
-                        background: `linear-gradient(180deg, ${accentLight} 0%, #ffffff 100%)`,
+                        background: `linear-gradient(180deg, ${accentLight} 0%, var(--c-surface) 100%)`,
                         border: `1px solid ${accent}33`,
                     }}
                 >
@@ -356,7 +356,7 @@ function Shell({ children }) {
     return (
         <div className={styles.page}>
             <header className={styles.appHeader}>
-                <img src={logo} alt="SquadUp" className={`${styles.appHeaderLogo} logo-themed`} />
+                <BrandLogo height={28} />
             </header>
             <div className={styles.pageBody}>
                 {children}

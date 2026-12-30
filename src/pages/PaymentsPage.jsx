@@ -27,7 +27,7 @@ const PaymentsPage = () => {
         return () => { unsubGroup(); unsubDebts(); };
     }, [groupId, subscribeToGroup]);
 
-    if (!group) return <p style={{ textAlign: 'center', padding: '40px', color: '#94a3b8' }}>{t('loading')}</p>;
+    if (!group) return <p style={{ textAlign: 'center', padding: '40px', color: 'var(--c-text-muted)' }}>{t('loading')}</p>;
 
     const groupPlayers = group.players || [];
     const adminPlayer = groupPlayers.find(p => group.adminIds?.includes(p.userId) || p.userId === group.adminId);
@@ -242,7 +242,7 @@ const PaymentsPage = () => {
                                     flex: 1,
                                     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
                                     padding: '12px', borderRadius: '10px', border: 'none',
-                                    background: theme.primary, color: '#fff',
+                                    background: theme.primary, color: 'var(--c-on-primary)',
                                     fontSize: '0.85rem', fontWeight: '700', cursor: 'pointer',
                                 }}
                             >

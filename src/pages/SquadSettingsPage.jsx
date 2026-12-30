@@ -107,7 +107,7 @@ function SquadSettingsPage() {
         <>
             <AppHeaderBar onBack={() => s.navigate(`/groups/${s.group.id}`)} />
 
-            <div style={{ padding: '20px 0 32px', maxWidth: 640, margin: '0 auto' }}>
+            <div style={{ padding: '20px 12px 32px', maxWidth: 640, margin: '0 auto' }}>
 
                 {/* GROUP NAME */}
                 {s.isAdmin && (
@@ -139,8 +139,8 @@ function SquadSettingsPage() {
                         : t('noTreasurerSet');
                     const isTreasurerAdmin = treasurer && s.currentAdminIds.includes(treasurer.userId);
                     const ring = isTreasurerAdmin ? '#d4a817' : 'var(--c-primary)';
-                    const tint = isTreasurerAdmin ? '#fef9c3' : 'var(--c-primary-light)';
-                    const textColor = isTreasurerAdmin ? '#a37610' : 'var(--c-primary)';
+                    const tint = isTreasurerAdmin ? 'var(--c-gold-light)' : 'var(--c-primary-light)';
+                    const textColor = isTreasurerAdmin ? 'var(--c-gold)' : 'var(--c-primary)';
                     const initials = treasurer
                         ? `${(treasurer.firstName || '?')[0]}${(treasurer.lastName || '')[0] || ''}`.toUpperCase()
                         : '?';
@@ -270,7 +270,7 @@ function SquadSettingsPage() {
                                         type="button"
                                         onClick={() => s.openSavingsSheet('spend')}
                                         style={{
-                                            background: 'var(--c-primary)', color: '#fff', border: 'none',
+                                            background: 'var(--c-primary)', color: 'var(--c-on-primary)', border: 'none',
                                             borderRadius: 8, padding: '4px 10px', fontSize: '0.7rem',
                                             fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
                                         }}
@@ -310,7 +310,7 @@ function SquadSettingsPage() {
                                         className="btn-primary"
                                         onClick={(e) => { e.stopPropagation(); s.setIsPlayerModalOpen(true); }}
                                         style={{
-                                            background: 'var(--c-primary)', color: '#fff', border: 'none',
+                                            background: 'var(--c-primary)', color: 'var(--c-on-primary)', border: 'none',
                                             borderRadius: 8, padding: '4px 8px', fontSize: '0.7rem',
                                             fontWeight: 600, cursor: 'pointer',
                                             display: 'flex', alignItems: 'center', gap: 4,
@@ -453,7 +453,7 @@ function SquadSettingsPage() {
                         style={{
                             padding: 13, borderRadius: 12, border: 'none',
                             background: s.savingsSheet === 'spend' ? '#e57373' : 'var(--c-primary)',
-                            color: '#fff', fontSize: '0.95rem', fontWeight: 700,
+                            color: 'var(--c-on-primary)', fontSize: '0.95rem', fontWeight: 700,
                             cursor: s.savingsBusy ? 'not-allowed' : 'pointer',
                             opacity: s.savingsBusy ? 0.7 : 1, fontFamily: 'inherit',
                         }}
@@ -470,8 +470,8 @@ function SquadSettingsPage() {
                             || (s.group.players || []).find(x => s.currentAdminIds.includes(x.userId))?.id) === p.id;
                         const isAdmin = s.currentAdminIds.includes(p.userId);
                         const ring = isAdmin ? '#d4a817' : 'var(--c-primary)';
-                        const tint = isAdmin ? '#fef9c3' : 'var(--c-primary-light)';
-                        const textColor = isAdmin ? '#a37610' : 'var(--c-primary)';
+                        const tint = isAdmin ? 'var(--c-gold-light)' : 'var(--c-primary-light)';
+                        const textColor = isAdmin ? 'var(--c-gold)' : 'var(--c-primary)';
                         const initials = `${(p.firstName || '?')[0]}${(p.lastName || '')[0] || ''}`.toUpperCase();
                         return (
                             <button

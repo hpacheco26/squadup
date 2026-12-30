@@ -30,35 +30,35 @@ function LicensesPage() {
         <div style={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>
             <header style={{
                 display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                padding: '12px 16px', backgroundColor: '#ffffff', borderBottom: '1px solid #e2e8f0',
+                padding: '12px 16px', backgroundColor: 'var(--c-surface)', borderBottom: '1px solid var(--c-border)',
             }}>
-                <button onClick={() => navigate(-1)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '5px', display: 'flex', alignItems: 'center', color: '#6b7280' }}>
+                <button onClick={() => navigate(-1)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '5px', display: 'flex', alignItems: 'center', color: 'var(--c-text-secondary)' }}>
                     <IoIosArrowBack size={24} />
                 </button>
-                <h1 style={{ fontSize: '1.15rem', fontWeight: '700', color: '#0f172a', margin: 0 }}>
+                <h1 style={{ fontSize: '1.15rem', fontWeight: '700', color: 'var(--c-text)', margin: 0 }}>
                     {t('openSourceLicenses')}
                 </h1>
                 <div style={{ width: '34px' }} />
             </header>
 
             <div style={{ flex: 1, overflowY: 'auto', padding: '20px' }}>
-                <p style={{ fontSize: '0.85rem', color: '#64748b', marginBottom: '16px', lineHeight: '1.6' }}>
+                <p style={{ fontSize: '0.85rem', color: 'var(--c-text-secondary)', marginBottom: '16px', lineHeight: '1.6' }}>
                     {t('licensesIntro')}
                 </p>
                 {licenses.map((lib) => (
                     <div key={lib.name} style={{
                         display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                        padding: '12px 0', borderBottom: '1px solid #f1f5f9',
+                        padding: '12px 0', borderBottom: '1px solid var(--c-border)',
                     }}>
                         <div>
-                            <div style={{ fontWeight: '600', fontSize: '0.92rem', color: '#0f172a' }}>{lib.name}</div>
-                            <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>{lib.license}</div>
+                            <div style={{ fontWeight: '600', fontSize: '0.92rem', color: 'var(--c-text)' }}>{lib.name}</div>
+                            <div style={{ fontSize: '0.78rem', color: 'var(--c-text-muted)' }}>{lib.license}</div>
                         </div>
                         <a
                             href={lib.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            style={{ fontSize: '0.8rem', color: '#5b7bb3', textDecoration: 'none', fontWeight: '500' }}
+                            style={{ fontSize: '0.8rem', color: 'var(--c-primary)', textDecoration: 'none', fontWeight: '500' }}
                         >
                             {t('viewSource')}
                         </a>

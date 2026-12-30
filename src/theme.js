@@ -8,6 +8,7 @@ const theme = {
   primary: 'var(--c-primary)',
   primaryLight: 'var(--c-primary-light)',
   primaryDark: 'var(--c-primary-dark)',
+  onPrimary: 'var(--c-on-primary)',
   primaryShadow: 'var(--c-primary-a15)',
 
   // Success / IN
@@ -35,7 +36,7 @@ const theme = {
   // Navbar (always dark in both modes)
   navBg: 'var(--c-nav-bg)',
   navText: '#94a3b8',
-  navTextActive: '#ffffff',
+  navTextActive: '#98d9c8',
 
   // Badge highlight tones, shared by rank labels, particles and change effects.
   rank: {

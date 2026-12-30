@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import { ChevronRight, Trophy } from 'lucide-react';
 import { BottomSheet } from './modals/BottomSheet';
+import BrandLogo from './BrandLogo';
 import RankIcon from './RankIcon';
 import useGroupStore from '../store/groupStore';
 import { withSeasonDefaults } from '../utils/seasons';
@@ -41,7 +42,7 @@ const SeasonBanner = ({ group }) => {
     return (
         <>
             <button type="button" onClick={() => setOpen(true)} style={styles.card}>
-                <Trophy size={92} strokeWidth={1.5} color="var(--c-primary)" style={styles.watermark} />
+                <span aria-hidden="true" style={styles.watermark}><BrandLogo variant="mark" height={189} /></span>
                 <div style={styles.topRow}>
                     <div style={styles.titleWrap}>
                         <span style={styles.chip}><Trophy size={15} color="var(--c-primary)" /></span>
@@ -118,7 +119,7 @@ const styles = {
         borderRadius: 16, padding: '16px', marginBottom: 16, fontFamily: 'inherit',
         boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
     },
-    watermark: { position: 'absolute', bottom: -18, right: -14, opacity: 0.06, pointerEvents: 'none' },
+    watermark: { position: 'absolute', top: -34, right: -26, opacity: 0.15, pointerEvents: 'none' },
     topRow: {
         position: 'relative',
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',

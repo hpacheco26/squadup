@@ -23,6 +23,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import useAuthStore from './store/authStore';
 import useGroupStore from './store/groupStore';
 import useThemeStore from './store/themeStore';
+import { applyTheme } from './utils/applyTheme';
 import RankChangeGate from './components/modals/RankChangeGate';
 import SeasonRecap from './components/modals/SeasonRecap';
 import useLanguageStore from './store/languageStore';
@@ -47,7 +48,7 @@ function App() {
   const darkMode = useThemeStore((s) => s.darkMode);
 
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', darkMode);
+    applyTheme(darkMode);
   }, [darkMode]);
 
   useEffect(() => {
